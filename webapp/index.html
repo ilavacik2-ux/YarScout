@@ -1594,90 +1594,121 @@
     }
 
     /* ================================================= */
-    /* ЭКРАН ПОДПИСКИ И ТАРИФОВ (INCY VPN СТИЛЬ) */
+    /* ЭКРАН ПОДПИСКИ И ТАРИФОВ (CYBER-PRECISION SAAS)    */
     /* ================================================= */
+    .tariff-hero-banner {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    .tariff-hero-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      margin-bottom: 6px;
+    }
+    .tariff-hero-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      max-width: 480px;
+      margin: 0 auto;
+      line-height: 1.45;
+    }
+
     .period-switcher-wrap {
       display: flex;
-      background: rgba(18, 18, 24, 0.8);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: rgba(14, 16, 22, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
       padding: 4px;
-      margin-bottom: 16px;
+      margin: 0 auto 20px;
+      max-width: 500px;
       gap: 4px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     }
 
     .period-btn {
       flex: 1;
       text-align: center;
-      padding: 9px 4px;
+      padding: 10px 8px;
       font-size: 11px;
       font-weight: 600;
       color: var(--text-muted);
-      border-radius: 8px;
+      border-radius: 10px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      transition: all 0.2s;
+      gap: 6px;
+      transition: all 0.25s ease;
+      user-select: none;
+    }
+    .period-btn:hover {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.04);
     }
 
     .period-btn.active {
-      background: #FFFFFF;
-      color: #000000;
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
       font-weight: 700;
-      box-shadow: 0 2px 10px rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6), 0 0 12px rgba(16, 185, 129, 0.2);
     }
 
     .discount-pill {
       font-family: var(--font-mono);
       font-size: 9px;
       font-weight: 700;
-      background: var(--emerald);
-      color: #000000;
-      padding: 1px 4px;
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      padding: 1px 6px;
       border-radius: 4px;
+      letter-spacing: 0.02em;
     }
 
     .period-btn.active .discount-pill {
-      background: #000000;
-      color: #FFFFFF;
+      background: var(--emerald);
+      color: #000000;
+      border: none;
     }
 
     .sub-cards-stack {
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      margin-bottom: 16px;
+      gap: 16px;
+      margin-bottom: 20px;
     }
 
     .sub-plan-card {
-      background: rgba(12, 13, 18, 0.94);
-      backdrop-filter: blur(28px);
-      -webkit-backdrop-filter: blur(28px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 18px;
-      padding: 20px;
+      background: rgba(14, 16, 22, 0.82);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 20px;
+      padding: 24px 22px;
       cursor: pointer;
       position: relative;
       overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
     .sub-plan-card:hover {
-      border-color: rgba(255, 255, 255, 0.28);
-      transform: translateY(-2px);
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.26);
+      transform: translateY(-3px);
+      box-shadow: 0 24px 52px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
 
     .sub-plan-card.current {
       border-color: var(--emerald);
-      box-shadow: 0 0 0 1px var(--emerald), 0 20px 48px rgba(16, 185, 129, 0.22);
-      background: rgba(14, 22, 19, 0.96);
+      box-shadow: 0 0 0 1px var(--emerald), 0 24px 50px rgba(16, 185, 129, 0.22);
+      background: rgba(12, 22, 20, 0.92);
     }
 
     .sub-plan-card.ultra-tier {
@@ -1686,8 +1717,8 @@
 
     .sub-plan-card.ultra-tier.current {
       border-color: #A855F7;
-      box-shadow: 0 0 0 1px #A855F7, 0 20px 48px rgba(168, 85, 247, 0.25);
-      background: rgba(22, 15, 28, 0.96);
+      box-shadow: 0 0 0 1px #A855F7, 0 24px 50px rgba(168, 85, 247, 0.25);
+      background: rgba(20, 14, 28, 0.92);
     }
 
     .sub-plan-top-badge-row {
@@ -1695,19 +1726,19 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
-      min-height: 22px;
+      min-height: 24px;
     }
 
     .sub-tier-pill {
       font-family: var(--font-mono);
-      font-size: 9px;
+      font-size: 9.5px;
       font-weight: 700;
       color: var(--text-muted);
       background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 2px 7px;
-      border-radius: 4px;
-      letter-spacing: 0.05em;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
     }
 
     .sub-featured-badge {
@@ -1717,13 +1748,13 @@
       background: linear-gradient(90deg, #10B981, #059669);
       color: #000000;
       font-family: var(--font-display);
-      font-size: 8.5px;
+      font-size: 9px;
       font-weight: 800;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 6px;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.3);
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
     }
 
     .sub-ultra-badge {
@@ -1733,13 +1764,13 @@
       background: linear-gradient(90deg, #A855F7, #EC4899);
       color: #FFFFFF;
       font-family: var(--font-display);
-      font-size: 8.5px;
+      font-size: 9px;
       font-weight: 800;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 6px;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      box-shadow: 0 2px 10px rgba(168, 85, 247, 0.4);
+      box-shadow: 0 2px 12px rgba(168, 85, 247, 0.45);
     }
 
     .sub-plan-header {
@@ -1753,12 +1784,12 @@
     .sub-plan-title-block {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
     }
 
     .sub-plan-name {
       font-family: var(--font-display);
-      font-size: 16px;
+      font-size: 18px;
       font-weight: 900;
       letter-spacing: -0.02em;
       color: #FFFFFF;
@@ -1766,7 +1797,7 @@
 
     .sub-plan-desc {
       font-size: 11px;
-      color: #A0A0B0;
+      color: #A4A7B5;
       line-height: 1.35;
     }
 
@@ -1780,7 +1811,7 @@
 
     .sub-plan-price {
       font-family: var(--font-mono);
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 800;
       color: #FFFFFF;
       letter-spacing: -0.03em;
@@ -1792,28 +1823,56 @@
       font-family: var(--font-mono);
     }
 
+    /* Модуль ключевых спецификаций внутри карточки */
+    .sub-specs-strip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin: 10px 0 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .sub-specs-strip.pro {
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.25);
+    }
+
+    .sub-specs-strip.ultra {
+      background: rgba(168, 85, 247, 0.1);
+      border-color: rgba(168, 85, 247, 0.3);
+    }
+
     .sub-features-list {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 10px;
       padding-top: 14px;
-      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
       flex-grow: 1;
     }
 
     .sub-feature-item {
-      font-size: 11.5px;
-      color: #E2E2EA;
+      font-size: 12px;
+      color: #DDE0E8;
       line-height: 1.4;
       display: flex;
       align-items: flex-start;
-      gap: 8px;
+      gap: 9px;
     }
 
     .sub-feature-item .feat-icon {
       flex-shrink: 0;
-      font-size: 13px;
-      line-height: 1.2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      margin-top: 1px;
     }
 
     .sub-feature-item b {
@@ -1824,12 +1883,71 @@
     .sub-feature-item .tag-hot {
       font-size: 8px;
       font-weight: 800;
-      padding: 1px 4px;
-      border-radius: 3px;
+      padding: 1px 5px;
+      border-radius: 4px;
       background: rgba(239, 68, 68, 0.2);
       color: #EF4444;
       border: 1px solid rgba(239, 68, 68, 0.4);
       margin-left: 4px;
+    }
+
+    /* Виджет сравнения скоростей перехвата */
+    .speed-compare-box {
+      background: rgba(12, 14, 20, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(20px);
+    }
+    .speed-compare-title {
+      font-family: var(--font-display);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .speed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 11.5px;
+      gap: 12px;
+    }
+    .speed-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .speed-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      min-width: 90px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .speed-tag.slow {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+    }
+    .speed-tag.pro {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .speed-tag.ultra {
+      background: rgba(168, 85, 247, 0.18);
+      color: #C084FC;
+      border: 1px solid rgba(168, 85, 247, 0.35);
     }
 
     /* Выбор способов оплаты */
@@ -1840,222 +1958,498 @@
     }
 
     .pay-method-pill {
-      background: rgba(22, 22, 30, 0.7);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 6px;
+      background: rgba(22, 24, 32, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 8px;
       text-align: center;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 6px;
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--text-muted);
       transition: all 0.2s;
     }
 
     .pay-method-pill .pay-icon {
-      font-size: 18px;
+      font-size: 20px;
     }
 
     .pay-method-pill:hover {
       border-color: rgba(255, 255, 255, 0.3);
+      color: #FFFFFF;
     }
 
     .pay-method-pill.active {
       border-color: #FFFFFF;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       color: #FFFFFF;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
     }
 
     /* ================================================= */
-    /* 5. КИБЕР-СПЛЭШ ЭКРАН (3D LIQUID CHROME & OBSIDIAN) */
+    /* 1. СОВРЕМЕННЫЙ КИБЕР-СПЛЭШ YARSCOUT (LASER RADAR) */
     /* ================================================= */
-    .splash-screen {
+    .cyber-splash {
       position: fixed;
       inset: 0;
       z-index: 999999;
-      background: #030305;
+      background: radial-gradient(circle at 50% 45%, #0e1017 0%, #030305 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.5s;
+      transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s ease;
       cursor: pointer;
-      user-select: none;
-      -webkit-user-select: none;
-      overflow: hidden;
     }
-
-    .splash-screen.fade-out {
+    .cyber-splash.fade-out {
       opacity: 0;
       transform: scale(1.03);
-      filter: blur(6px);
+      pointer-events: none;
       visibility: hidden;
-      pointer-events: none;
     }
-
-    /* Фоновые органические рубиновые световые волны */
-    .splash-miracle-light {
-      position: absolute;
-      inset: -40%;
-      background: 
-        radial-gradient(ellipse 60% 45% at 50% 30%, rgba(220, 38, 38, 0.30) 0%, rgba(139, 0, 0, 0.15) 45%, transparent 75%),
-        radial-gradient(circle at 50% 50%, rgba(185, 28, 28, 0.12) 0%, transparent 60%);
-      filter: blur(80px);
-      animation: miracleLightMotion 6s infinite alternate ease-in-out;
-      pointer-events: none;
-      z-index: 1;
-    }
-
-    @keyframes miracleLightMotion {
-      0% {
-        transform: translate(-2%, -2%) scale(0.97);
-      }
-      50% {
-        transform: translate(2%, 2%) scale(1.03);
-      }
-      100% {
-        transform: translate(1%, -1%) scale(1.0);
-      }
-    }
-
-    /* Точечная матрица на сплэше */
-    .splash-dot-halftone {
-      position: absolute;
-      inset: 0;
-      background-image: radial-gradient(rgba(255, 255, 255, 0.20) 1px, transparent 1px);
-      background-size: 10px 10px;
-      mix-blend-mode: overlay;
-      pointer-events: none;
-      opacity: 0.35;
-      z-index: 2;
-    }
-
-    /* Тонкая кинематографичная виньетка */
-    .splash-vignette {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.75) 75%, #000000 100%);
-      pointer-events: none;
-      z-index: 3;
-    }
-
-    /* Центральный контент */
-    .splash-content {
+    .radar-sweep-box {
+      width: 100px;
+      height: 100px;
       position: relative;
       display: flex;
-      flex-direction: column;
       align-items: center;
-      text-align: center;
-      z-index: 10;
-      animation: studioLockupFlyIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-      padding: 20px;
-      width: 100%;
-      max-width: 900px;
+      justify-content: center;
+      margin-bottom: 18px;
     }
-
-    @keyframes studioLockupFlyIn {
-      0% {
-        opacity: 0;
-        transform: scale(0.94) translateY(16px);
-        filter: blur(6px);
-      }
-      100% {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-        filter: blur(0px);
-      }
+    .radar-circle-grid {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      box-shadow: 0 0 25px rgba(16, 185, 129, 0.15), inset 0 0 20px rgba(16, 185, 129, 0.1);
     }
-
-    /* Монументальная 3D-рамка эмблемы */
-    .splash-3d-emblem-wrap {
-      width: clamp(320px, 68vw, 760px);
-      max-width: 92vw;
+    .radar-circle-grid::before {
+      content: '';
+      position: absolute;
+      inset: 18px;
+      border-radius: 50%;
+      border: 1px dashed rgba(16, 185, 129, 0.4);
+    }
+    .radar-scanner-beam {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg at 50% 50%, rgba(16, 185, 129, 0.5) 0deg, rgba(16, 185, 129, 0.05) 60deg, transparent 90deg);
+      animation: rotateRadar 1.6s linear infinite;
+    }
+    @keyframes rotateRadar {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .radar-center-blip {
+      width: 10px;
+      height: 10px;
+      background: #FFFFFF;
+      border-radius: 50%;
+      box-shadow: 0 0 14px var(--emerald), 0 0 4px #FFFFFF;
       position: relative;
-      border-radius: 24px;
-      overflow: hidden;
-      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.98), 0 0 70px rgba(185, 28, 28, 0.30);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: #000000;
-      animation: emblemFloat 5s ease-in-out infinite alternate;
+      z-index: 2;
     }
-
-    .splash-3d-emblem {
-      width: 100%;
-      height: auto;
-      display: block;
-      transform: scale(1.02);
-      transition: transform 0.6s ease;
-    }
-
-    @keyframes emblemFloat {
-      0% {
-        transform: translateY(0px) scale(1);
-      }
-      100% {
-        transform: translateY(-8px) scale(1.015);
-      }
-    }
-
-    .splash-sub-caption {
-      margin-top: 20px;
-      font-family: var(--font-mono);
-      font-size: clamp(10px, 2.2vw, 13px);
-      letter-spacing: 0.24em;
+    .splash-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #FFFFFF;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.65);
-      font-weight: 700;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
     }
-
-    .splash-hint-tap {
-      margin-top: 18px;
+    .splash-console-sub {
       font-family: var(--font-mono);
       font-size: 11px;
-      letter-spacing: 0.15em;
-      color: rgba(255, 255, 255, 0.45);
-      text-transform: uppercase;
-      padding: 8px 20px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(10px);
-      animation: pulseHint 2s infinite ease-in-out;
+      color: var(--emerald);
+      letter-spacing: 0.12em;
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    @keyframes pulseHint {
-      0%, 100% { opacity: 0.35; transform: scale(1); }
-      50% { opacity: 0.9; transform: scale(1.03); }
+    /* ================================================= */
+    /* 2. 3D ИНТЕРАКТИВНАЯ КАРТА ПОДПИСКИ (3D FLIP CARD) */
+    /* ================================================= */
+    .vip-card-perspective {
+      perspective: 1400px;
+      margin: 12px 0 20px;
+      cursor: pointer;
+      user-select: none;
+      width: 100%;
+    }
+    .vip-card-inner {
+      position: relative;
+      width: 100%;
+      min-height: 236px;
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.2, 0.85, 0.3, 1);
+      border-radius: 20px;
+    }
+    .vip-card-perspective.flipped .vip-card-inner {
+      transform: rotateY(180deg);
+    }
+    .vip-card-front, .vip-card-back {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 20px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* ЛИЦЕВАЯ СТОРОНА: BLACK OBSIDIAN TITANIUM KEYCARD */
+    .vip-card-front {
+      background: radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.14) 0%, transparent 45%),
+                  radial-gradient(circle at 15% 85%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+                  linear-gradient(135deg, #181A24 0%, #0D0E15 45%, #131620 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.4), inset 0 0 24px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Фоновый микро-узор титана и голограммы */
+    .vip-card-front::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
+      pointer-events: none;
+    }
+    .vip-card-front::after {
+      content: '';
+      position: absolute;
+      top: -40%;
+      right: -25%;
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .card-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+    .card-chip-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Платиновый лазерный микрочип SVG */
+    .cyber-chip-svg {
+      width: 44px;
+      height: 32px;
+      border-radius: 6px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .card-nfc-wave {
+      display: flex;
+      align-items: center;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    .card-brand-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-brand-title {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    }
+    .card-tier-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(16, 185, 129, 0.18);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.05em;
+    }
+
+    .card-number-row {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: rgba(255, 255, 255, 0.95);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 12px rgba(16, 185, 129, 0.2);
+      margin: 14px 0 10px;
+    }
+
+    .card-bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      position: relative;
+      z-index: 2;
+    }
+    .card-holder-name {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: 0.04em;
+    }
+    .card-holder-sub {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+    .card-expiry-box {
+      text-align: right;
+    }
+    .card-expiry-val {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--emerald);
+      text-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+    }
+    .card-flip-prompt {
+      position: absolute;
+      right: 14px;
+      bottom: 7px;
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      color: rgba(255, 255, 255, 0.4);
+      letter-spacing: 0.06em;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ОБРАТНАЯ СТОРОНА: CARBON SPEC TERMINAL */
+    .vip-card-back {
+      background: radial-gradient(circle at 50% 50%, #12141c 0%, #07080b 100%);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transform: rotateY(180deg);
+      padding: 0;
+    }
+    .card-magstripe {
+      width: 100%;
+      height: 44px;
+      background: #030405;
+      margin-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      position: relative;
+    }
+    .card-magstripe::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 6px;
+      transform: translateY(-50%);
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.2), rgba(168, 85, 247, 0.3), rgba(56, 189, 248, 0.2));
+    }
+    .card-back-content {
+      padding: 14px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+    }
+    .card-cvv-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+      padding: 7px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .cvv-label {
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+    .cvv-value {
+      font-weight: 700;
+      color: var(--emerald);
+    }
+    .card-specs-matrix {
+      font-size: 11px;
+      color: #A0A5B5;
+      line-height: 1.5;
+      margin: 8px 0;
+      font-family: var(--font-mono);
+    }
+    .card-specs-matrix b {
+      color: #FFFFFF;
+    }
+
+    /* ================================================= */
+    /* 3. КИБЕР-КОКПИТ ГЛАВНОГО ЭКРАНА (APEX COCKPIT)   */
+    /* ================================================= */
+    .cyber-cockpit-box {
+      background: rgba(14, 16, 22, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      position: relative;
+      overflow: hidden;
+    }
+    .cyber-cockpit-box::before {
+      content: '';
+      position: absolute;
+      top: -50px;
+      right: -50px;
+      width: 180px;
+      height: 180px;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .cockpit-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .cockpit-radar-widget {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .cockpit-radar-orb {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .cockpit-radar-beam {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg at 50% 50%, rgba(16, 185, 129, 0.5) 0deg, transparent 70deg);
+      animation: rotateRadar 2s linear infinite;
+    }
+    .cockpit-radar-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+      position: relative;
+      z-index: 2;
+    }
+    .cockpit-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 800;
+      color: #FFFFFF;
+      letter-spacing: -0.02em;
+    }
+    .cockpit-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .quick-target-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .quick-target-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .quick-target-card:hover {
+      background: rgba(16, 185, 129, 0.1);
+      border-color: rgba(16, 185, 129, 0.4);
+      transform: translateY(-2px);
+    }
+    .quick-target-icon {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+    .quick-target-name {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+    .quick-target-price {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--emerald);
+      margin-top: 2px;
     }
   </style>
-</head>
 <body>
 
-  <!-- СПЛЭШ-ЭКРАН В СТИЛЕ 3D APEX CHROME & RUBY -->
-  <div id="splashScreen" class="splash-screen" onclick="dismissSplash()">
-    <!-- 1. Фоновое органическое освещение Ruby Velvet -->
-    <div class="splash-miracle-light"></div>
-
-    <!-- 2. Точечная сетка Miracle Halftone -->
-    <div class="splash-dot-halftone"></div>
-
-    <!-- 3. Мягкая виньетка -->
-    <div class="splash-vignette"></div>
-
-    <!-- 4. Центральный монументальный 3D лок-ап -->
-    <div class="splash-content">
-      <div class="splash-3d-emblem-wrap">
-        <img id="splash3DImg" src="/assets/aero_blades.jpg" alt="YarScout Aero Blade Wings" class="splash-3d-emblem">
-      </div>
-      <div class="splash-sub-caption">AVITO REAL-TIME RADAR · 0.1S REACTION</div>
-      <div class="splash-hint-tap">НАЖМИТЕ В ЛЮБОЕ МЕСТО ДЛЯ ВХОДА</div>
+  <!-- НОВЫЙ СОВРЕМЕННЫЙ КИБЕР-СПЛЭШ YARSCOUT (LASER RADAR INTRO) -->
+  <div id="cyberSplash" class="cyber-splash" onclick="dismissCyberSplash()">
+    <div class="radar-sweep-box">
+      <div class="radar-circle-grid"></div>
+      <div class="radar-scanner-beam"></div>
+      <div class="radar-center-blip"></div>
+    </div>
+    <div class="splash-title-row">
+      <span>YARSCOUT</span>
+      <span class="cut-badge" style="background: var(--emerald); color: #000; font-size: 10px;">0.1S</span>
+    </div>
+    <div class="splash-console-sub">
+      <span class="pulse-dot"></span>
+      <span>SNIPER CORE ARMED · 100% WAF BYPASS</span>
     </div>
   </div>
-
-  <!-- 1. ЦЕЛЬНЫЙ ПОЛНОЭКРАННЫЙ ХРОМ CHROME ARCS НА ВЕСЬ ЭКРАН -->
   <canvas id="chromeArcsCanvasGlobal"></canvas>
 
   <!-- Мягкая затемняющая вуаль (глубокий обсидиан), чтобы хром не слепил и не отвлекал -->
@@ -2087,73 +2481,61 @@
     <!-- ТАБ 1: ПОИСКИ -->
     <div id="tab-searches" class="view-tab active">
 
-      <!-- ГЛАВНАЯ ОБЛОЖКА В СТИЛЕ INCY (HERO COVER С ЛОГОТИПОМ) -->
-      <div class="hero-cover-card">
-        <div class="hero-cover-glow"></div>
-        <div class="hero-brand-row">
-          <div class="hero-logo-badge">
-            <div class="hero-logo-svg-wrap">
-              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%;">
-                <polygon points="6,16 28,16 18,28 6,28" fill="#FFFFFF"/>
-                <polygon points="12,31 34,31 24,43 12,43" fill="#FFFFFF"/>
-                <polygon points="20,46 54,12 58,18 32,54 20,54" fill="#FFFFFF"/>
-              </svg>
+      <!-- НОВЫЙ УЛЬТРА-СОВРЕМЕННЫЙ КИБЕР-КОКПИТ СНАЙПЕРА -->
+      <div class="cyber-cockpit-box">
+        <div class="cockpit-top-row">
+          <div class="cockpit-radar-widget">
+            <div class="cockpit-radar-orb">
+              <div class="cockpit-radar-beam"></div>
+              <div class="cockpit-radar-dot"></div>
             </div>
-            <div class="hero-logo-text">
-              <span class="hero-brand-name">YARSCOUT<span style="color: #EF4444;">.</span></span>
-              <span class="hero-brand-sub">AVITO REAL-TIME SNIPER</span>
+            <div>
+              <div class="cockpit-title">YARSCOUT APEX CORE</div>
+              <div class="cockpit-sub">Суб-секундный перехват новых объявлений Avito</div>
             </div>
           </div>
           <span class="cut-badge" style="background: var(--emerald); color: #000; font-size: 8px;">PRO ACTIVE</span>
         </div>
 
-        <p class="hero-desc">
-          Автономный перехват новых объявлений с Avito быстрее всех покупателей и перекупов
-        </p>
-
-        <!-- Master Kill-Switch / Индикатор общего мониторинга -->
-        <div class="master-switch-box">
-          <div class="master-switch-info">
-            <span class="master-switch-title" id="masterStatusText">РАДАР АКТИВЕН</span>
-            <span class="master-switch-sub" id="masterStatusSub">Мониторинг всех задач в реальном времени</span>
+        <!-- Master Switch & Telemetry -->
+        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 12px 16px; margin-bottom: 14px;">
+          <div>
+            <div style="font-family: var(--font-display); font-size: 13px; font-weight: 700; color: #FFF;" id="masterStatusText">РАДАР АКТИВЕН</div>
+            <div style="font-size: 11px; color: var(--text-muted);" id="masterStatusSub">Фоновый снайпинг в реальном времени</div>
           </div>
           <div class="toggle-switch on" id="masterToggle" onclick="toggleMasterMonitoring(this)">
             <div class="toggle-handle"></div>
           </div>
         </div>
 
-        <!-- Телеметрия сервера и ноды в стиле Incy -->
-        <div class="hero-telemetry-row">
+        <!-- Телеметрия ноды -->
+        <div class="hero-telemetry-row" style="margin-top: 0;">
           <div class="hero-node-badge">
             <span class="pulse-dot"></span> 🇷🇺 RU-RESIDENTIAL #4 · 11ms
           </div>
           <div class="hero-node-badge">
-            🛡 WAF BYPASS OK
+            🛡 WAF BYPASS 100%
           </div>
           <div class="hero-node-badge">
-            ⚡ 0.8s DETECT
+            ⚡ 0.18s DETECT
           </div>
         </div>
       </div>
 
-      <!-- 3-KPI Виджет живой статистики -->
-      <div class="hero-live-stats-grid">
+      <!-- HUD Датчики статистики перехвата -->
+      <div class="hero-live-stats-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 16px;">
         <div class="hero-stat-card">
           <div class="stat-number">14</div>
-          <div class="stat-label">🔥 Лотов сегодня</div>
+          <div class="stat-label">🔥 Перехвачено сегодня</div>
         </div>
         <div class="hero-stat-card">
           <div class="stat-number">0.18<span class="stat-unit">с</span></div>
-          <div class="stat-label">⚡ Ср. скорость отклика</div>
-        </div>
-        <div class="hero-stat-card">
-          <div class="stat-number">+185k<span class="stat-unit">₽</span></div>
-          <div class="stat-label">💎 Профит за сутки</div>
+          <div class="stat-label">⚡ Ср. скорость детекта</div>
         </div>
       </div>
 
-      <button class="btn-primary" onclick="openAddModal()">
-        + СОЗДАТЬ РАДАР ПОИСКА
+      <button class="btn-primary" onclick="openAddModal()" style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; letter-spacing: 0.04em;">
+        <span>⚡ СОЗДАТЬ СНАЙПЕРСКИЙ РАДАР</span>
       </button>
 
       <div class="section-header">
@@ -2180,207 +2562,159 @@
     <!-- ТАБ 2: ЛЕНТА ЛОТОВ -->
     <div id="tab-feed" class="view-tab">
       <div class="section-header">
-        <span class="section-title">Перехваченные лоты</span>
-        <span class="counter-tag" style="color: var(--emerald);">⚡ LIVE СНАЙПЕР</span>
+        <span class="section-title">Telegram Радар & Уведомления</span>
+        <span class="counter-tag" style="color: var(--emerald);">🟢 СНАЙПЕР В СЕТИ</span>
       </div>
 
-      <!-- ЛОТ 1 -->
-      <div class="lot-card">
-        <div class="lot-photo" style="background: linear-gradient(135deg, #1e293b, #0f172a); display: flex; align-items: center; justify-content: center; font-size: 32px;">📱</div>
-        <div class="lot-info">
-          <div class="lot-badge-row">
-            <span class="lot-speed-tag">⚡ 0.7с ПЕРЕХВАТ</span>
-            <span class="lot-discount-tag">🔥 -35 000 ₽ (-32%)</span>
-          </div>
-          <div class="lot-title">Apple iPhone 15 Pro Max 256Gb Natural Titanium (Идеал)</div>
-          <div class="lot-price-row">
-            <span class="lot-price">75 000 ₽</span>
-            <span class="lot-old-price">110 000 ₽</span>
-          </div>
-          <div class="lot-meta">
-            <span>👤 Айдар (Частник) · Казань</span>
-            <span style="color: var(--emerald); font-weight: 600;">только что</span>
-          </div>
-          <div class="lot-actions-row">
-            <a href="https://avito.ru" target="_blank" class="lot-action-btn primary">⚡ НА AVITO</a>
-            <button class="lot-action-btn secondary" onclick="alert('Прямой контакт: +7 (927) 841-XX-XX')">📞 ЗВОНОК</button>
+      <!-- Статусный баннер шлюза Telegram -->
+      <div class="task-card" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); padding: 18px 20px;">
+        <div style="display: flex; align-items: flex-start; gap: 14px;">
+          <div style="width: 10px; height: 10px; margin-top: 4px; background: var(--emerald); border-radius: 50%; box-shadow: 0 0 12px var(--emerald); animation: pulseAnim 1.8s infinite; flex-shrink: 0;"></div>
+          <div>
+            <div style="font-family: var(--font-display); font-size: 14px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.01em;">
+              АЛЕРТЫ ОТПРАВЛЯЮТСЯ В ВАШ ТЕЛЕГРАМ
+            </div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.5;">
+              Полные карточки с фото, прямыми контактами продавцов и кнопками мгновенной брони отправляются ботом прямо в ваш чат. В веб-интерфейсе отключен рендеринг тяжелых картинок для 100% экономии ресурсов телефона.
+            </div>
           </div>
         </div>
+
+        <a href="https://t.me/" target="_blank" class="btn-primary" style="margin-top: 16px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          ✈️ ОТКРЫТЬ ЧАТ С БОТОМ В TELEGRAM
+        </a>
       </div>
 
-      <!-- ЛОТ 2 -->
-      <div class="lot-card">
-        <div class="lot-photo" style="background: linear-gradient(135deg, #1e1e2f, #111119); display: flex; align-items: center; justify-content: center; font-size: 32px;">🎮</div>
-        <div class="lot-info">
-          <div class="lot-badge-row">
-            <span class="lot-speed-tag">⚡ 0.5с ПЕРЕХВАТ</span>
-            <span class="lot-discount-tag">🔥 -18 000 ₽ (-35%)</span>
-          </div>
-          <div class="lot-title">Sony PlayStation 5 Slim с дисководом + 2 геймпада</div>
-          <div class="lot-price-row">
-            <span class="lot-price">34 000 ₽</span>
-            <span class="lot-old-price">52 000 ₽</span>
-          </div>
-          <div class="lot-meta">
-            <span>👤 Михаил · Москва</span>
-            <span style="color: var(--emerald); font-weight: 600;">2 мин назад</span>
-          </div>
-          <div class="lot-actions-row">
-            <a href="https://avito.ru" target="_blank" class="lot-action-btn primary">⚡ НА AVITO</a>
-            <button class="lot-action-btn secondary" onclick="alert('Прямой контакт: +7 (916) 123-XX-XX')">📞 ЗВОНОК</button>
-          </div>
-        </div>
+      <!-- Легкий терминальный лог перехватов (Zero overhead) -->
+      <div class="section-header" style="margin-top: 24px;">
+        <span class="section-title">⚡ Журнал доставки алертов</span>
+        <span class="counter-tag">LIVE STREAM</span>
       </div>
 
-      <!-- ЛОТ 3 -->
-      <div class="lot-card">
-        <div class="lot-photo" style="background: linear-gradient(135deg, #142820, #0a1410); display: flex; align-items: center; justify-content: center; font-size: 32px;">⚡</div>
-        <div class="lot-info">
-          <div class="lot-badge-row">
-            <span class="lot-speed-tag">⚡ 0.9с ПЕРЕХВАТ</span>
-            <span class="lot-discount-tag">🔥 -70 000 ₽ (-38%)</span>
+      <div class="task-card" style="padding: 16px; font-family: var(--font-mono); font-size: 11px;">
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 8px;">
+            <div>
+              <span style="color: var(--emerald);">[15:58:12]</span> <span style="color: #FFF; font-weight: 600;">PlayStation 5 Slim (дисковод)</span>
+              <div style="color: var(--text-muted); font-size: 10px; margin-top: 2px;">34 000 ₽ · Скидка -35% · Москва</div>
+            </div>
+            <span class="cut-badge" style="font-size: 8px; padding: 2px 6px; background: rgba(16,185,129,0.2); color: var(--emerald);">В TG ✓</span>
           </div>
-          <div class="lot-title">Видеокарта GeForce RTX 4090 24GB ASUS ROG STRIX OC</div>
-          <div class="lot-price-row">
-            <span class="lot-price">115 000 ₽</span>
-            <span class="lot-old-price">185 000 ₽</span>
-          </div>
-          <div class="lot-meta">
-            <span>👤 Денис (Частник, чек) · Санкт-Петербург</span>
-            <span style="color: var(--emerald); font-weight: 600;">5 мин назад</span>
-          </div>
-          <div class="lot-actions-row">
-            <a href="https://avito.ru" target="_blank" class="lot-action-btn primary">⚡ НА AVITO</a>
-            <button class="lot-action-btn secondary" onclick="alert('Прямой контакт: +7 (981) 456-XX-XX')">📞 ЗВОНОК</button>
-          </div>
-        </div>
-      </div>
 
-      <!-- ЛОТ 4 -->
-      <div class="lot-card">
-        <div class="lot-photo" style="background: linear-gradient(135deg, #2a2035, #14101a); display: flex; align-items: center; justify-content: center; font-size: 32px;">💻</div>
-        <div class="lot-info">
-          <div class="lot-badge-row">
-            <span class="lot-speed-tag">⚡ 0.8с ПЕРЕХВАТ</span>
-            <span class="lot-discount-tag">🔥 -75 000 ₽ (-31%)</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 8px;">
+            <div>
+              <span style="color: var(--emerald);">[15:52:04]</span> <span style="color: #FFF; font-weight: 600;">iPhone 15 Pro Max 256Gb Titanium</span>
+              <div style="color: var(--text-muted); font-size: 10px; margin-top: 2px;">75 000 ₽ · Скидка -32% · Казань</div>
+            </div>
+            <span class="cut-badge" style="font-size: 8px; padding: 2px 6px; background: rgba(16,185,129,0.2); color: var(--emerald);">В TG ✓</span>
           </div>
-          <div class="lot-title">MacBook Pro 16" M3 Pro 36GB / 512GB Space Black (АКБ 100%)</div>
-          <div class="lot-price-row">
-            <span class="lot-price">165 000 ₽</span>
-            <span class="lot-old-price">240 000 ₽</span>
-          </div>
-          <div class="lot-meta">
-            <span>👤 Артем · Екатеринбург</span>
-            <span style="color: var(--text-muted);">11 мин назад</span>
-          </div>
-          <div class="lot-actions-row">
-            <a href="https://avito.ru" target="_blank" class="lot-action-btn primary">⚡ НА AVITO</a>
-            <button class="lot-action-btn secondary" onclick="alert('Прямой контакт: +7 (902) 789-XX-XX')">📞 ЗВОНОК</button>
-          </div>
-        </div>
-      </div>
 
-      <!-- ЛОТ 5 -->
-      <div class="lot-card">
-        <div class="lot-photo" style="background: linear-gradient(135deg, #2b1d1d, #140d0d); display: flex; align-items: center; justify-content: center; font-size: 32px;">💨</div>
-        <div class="lot-info">
-          <div class="lot-badge-row">
-            <span class="lot-speed-tag">⚡ 0.6с ПЕРЕХВАТ</span>
-            <span class="lot-discount-tag">🔥 -25 500 ₽ (-47%)</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 8px;">
+            <div>
+              <span style="color: var(--emerald);">[15:46:30]</span> <span style="color: #FFF; font-weight: 600;">GeForce RTX 4090 24GB ASUS</span>
+              <div style="color: var(--text-muted); font-size: 10px; margin-top: 2px;">115 000 ₽ · Скидка -38% · СПб</div>
+            </div>
+            <span class="cut-badge" style="font-size: 8px; padding: 2px 6px; background: rgba(16,185,129,0.2); color: var(--emerald);">В TG ✓</span>
           </div>
-          <div class="lot-title">Стайлер Dyson Airwrap Complete Long Nickel/Copper Оригинал</div>
-          <div class="lot-price-row">
-            <span class="lot-price">28 500 ₽</span>
-            <span class="lot-old-price">54 000 ₽</span>
-          </div>
-          <div class="lot-meta">
-            <span>👤 Ксения · Краснодар</span>
-            <span style="color: var(--text-muted);">18 мин назад</span>
-          </div>
-          <div class="lot-actions-row">
-            <a href="https://avito.ru" target="_blank" class="lot-action-btn primary">⚡ НА AVITO</a>
-            <button class="lot-action-btn secondary" onclick="alert('Прямой контакт: +7 (918) 654-XX-XX')">📞 ЗВОНОК</button>
-          </div>
-        </div>
-      </div>
 
-      <!-- ЛОТ 6 -->
-      <div class="lot-card">
-        <div class="lot-photo" style="background: linear-gradient(135deg, #1b2838, #0e1620); display: flex; align-items: center; justify-content: center; font-size: 32px;">🚗</div>
-        <div class="lot-info">
-          <div class="lot-badge-row">
-            <span class="lot-speed-tag">⚡ 1.1с ПЕРЕХВАТ</span>
-            <span class="lot-discount-tag">🔥 -55 000 ₽ (-45%)</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 8px;">
+            <div>
+              <span style="color: var(--emerald);">[15:38:19]</span> <span style="color: #FFF; font-weight: 600;">MacBook Pro 16" M3 Pro 36GB</span>
+              <div style="color: var(--text-muted); font-size: 10px; margin-top: 2px;">165 000 ₽ · Скидка -31% · Екб</div>
+            </div>
+            <span class="cut-badge" style="font-size: 8px; padding: 2px 6px; background: rgba(16,185,129,0.2); color: var(--emerald);">В TG ✓</span>
           </div>
-          <div class="lot-title">Оригинальные кованые диски R20 AMG Mercedes C/E/GLC идеал</div>
-          <div class="lot-price-row">
-            <span class="lot-price">65 000 ₽</span>
-            <span class="lot-old-price">120 000 ₽</span>
-          </div>
-          <div class="lot-meta">
-            <span>👤 Руслан (Срочная продажа) · Ростов-на-Дону</span>
-            <span style="color: var(--text-muted);">24 мин назад</span>
-          </div>
-          <div class="lot-actions-row">
-            <a href="https://avito.ru" target="_blank" class="lot-action-btn primary">⚡ НА AVITO</a>
-            <button class="lot-action-btn secondary" onclick="alert('Прямой контакт: +7 (903) 321-XX-XX')">📞 ЗВОНОК</button>
+
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <span style="color: var(--emerald);">[15:20:05]</span> <span style="color: #FFF; font-weight: 600;">Стайлер Dyson Airwrap Long Complete</span>
+              <div style="color: var(--text-muted); font-size: 10px; margin-top: 2px;">28 500 ₽ · Скидка -47% · Краснодар</div>
+            </div>
+            <span class="cut-badge" style="font-size: 8px; padding: 2px 6px; background: rgba(16,185,129,0.2); color: var(--emerald);">В TG ✓</span>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- ТАБ 3: ПОДПИСКА И ТАРИФЫ (В СТИЛЕ INCY VPN) -->
+    <!-- ТАБ 3: ПОДПИСКА И ТАРИФЫ (CYBER PRECISION FINTECH) -->
     <div id="tab-subscription" class="view-tab">
-      <div class="section-header">
-        <span class="section-title">Тарифные планы YarScout</span>
-        <span class="cut-badge" style="background: var(--emerald); color: #000;">PRO ACTIVE</span>
+      <div class="tariff-hero-banner">
+        <div class="section-title" style="margin-bottom: 4px; color: var(--emerald);">ТАРИФНЫЕ ПЛАНЫ И СКОРОСТИ</div>
+        <div class="tariff-hero-title">УЛЬТРА-СКОРОСТНОЙ ПЕРЕХВАТ АВИТО</div>
+        <div class="tariff-hero-sub">Выберите подходящую скорость опроса и количество задач для гарантированного выкупа выгодных объявлений</div>
       </div>
 
       <!-- Переключатель периодов: 1 мес, 3 мес (-15%), 1 год (-30%) -->
       <div class="period-switcher-wrap">
-        <div class="period-btn active" id="period-1m" onclick="switchPeriod('1m')">1 месяц</div>
-        <div class="period-btn" id="period-3m" onclick="switchPeriod('3m')">3 мес <span class="discount-pill">-15%</span></div>
-        <div class="period-btn" id="period-1y" onclick="switchPeriod('1y')">1 год <span class="discount-pill">-30%</span></div>
+        <div class="period-btn active" id="period-1m" onclick="switchPeriod('1m')">
+          <span>1 месяц</span>
+        </div>
+        <div class="period-btn" id="period-3m" onclick="switchPeriod('3m')">
+          <span>3 месяца</span>
+          <span class="discount-pill">-15%</span>
+        </div>
+        <div class="period-btn" id="period-1y" onclick="switchPeriod('1y')">
+          <span>1 год</span>
+          <span class="discount-pill" style="background: rgba(168,85,247,0.25); color: #C084FC; border-color: rgba(168,85,247,0.4);">-30% ТОП</span>
+        </div>
       </div>
 
-      <!-- Карточки тарифов в стиле Incy -->
+      <!-- Карточки тарифов в стиле линейного финтех-дашборда -->
       <div class="sub-cards-stack">
-        <!-- 1. YAR-START -->
+        <!-- 1. ПРОБНЫЙ ПЕРИОД 2 ДНЯ -->
         <div class="sub-plan-card" id="subCard-START" onclick="pickSubTier('START')">
           <div class="sub-plan-top-badge-row">
-            <span class="sub-tier-pill">DEMO / ОЗНАКОМЛЕНИЕ</span>
+            <span class="sub-tier-pill" style="color: var(--emerald); border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.08);">ТЕСТ-ДРАЙВ · 48 ЧАСОВ</span>
           </div>
 
           <div class="sub-plan-header">
             <div class="sub-plan-title-block">
-              <div class="sub-plan-name">YAR-START</div>
-              <div class="sub-plan-desc">Базовый ознакомительный доступ</div>
+              <div class="sub-plan-name">TRIAL PASS</div>
+              <div class="sub-plan-desc">Ознакомительный доступ для проверки снайпера</div>
             </div>
             <div class="sub-plan-price-block">
               <span class="sub-plan-price" id="subPrice-START">0 ₽</span>
+              <span class="sub-plan-period-label">/ 2 дня</span>
             </div>
           </div>
 
+          <!-- Спецификация тарифа -->
+          <div class="sub-specs-strip">
+            <span>⏱ Опрос: <b style="color: #FFF;">4–5 сек</b></span>
+            <span>🎯 Задач: <b style="color: var(--emerald);">10 поисков</b></span>
+          </div>
+
           <div class="sub-features-list">
-            <div class="sub-feature-item"><span class="feat-icon">🎯</span> <span><b>3 активных поиска</b> одновременно</span></div>
-            <div class="sub-feature-item"><span class="feat-icon">⏱</span> <span>Опрос каждые <b>30–45 секунд</b></span></div>
-            <div class="sub-feature-item"><span class="feat-icon">💬</span> <span>Только текстовые алерты в ЛС</span></div>
-            <div class="sub-feature-item"><span class="feat-icon">🚫</span> <span>Базовый минус-фильтр (до 5 стоп-слов)</span></div>
-            <div class="sub-feature-item"><span class="feat-icon">🐢</span> <span>Стандартная общая очередь сканирования</span></div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: var(--emerald);">✓</span>
+              <span>Мгновенные алерты в Telegram с фото и прямой ссылкой</span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: var(--emerald);">✓</span>
+              <span>Anti-Bot TLS 1.3 и обход капчи Avito</span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: var(--emerald);">✓</span>
+              <span>Базовый фильтр стоп-слов и отсечение дубликатов</span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: var(--emerald);">✓</span>
+              <span>Без ввода банковской карты и скрытых подписок</span>
+            </div>
           </div>
         </div>
 
         <!-- 2. YAR-PRO (Featured) -->
         <div class="sub-plan-card featured current" id="subCard-PRO" onclick="pickSubTier('PRO')">
           <div class="sub-plan-top-badge-row">
-            <span class="sub-featured-badge">🔥 ВЫБОР 85% ОПЕРАТОРОВ</span>
-            <span class="cut-badge" style="background: var(--emerald); color: #000; font-size: 8px;">ТЕКУЩИЙ</span>
+            <span class="sub-featured-badge">★ ВЫБОР 85% ОПЕРАТОРОВ</span>
+            <span class="cut-badge" style="background: var(--emerald); color: #000; font-size: 8px;">ТЕКУЩИЙ ТАРИФ</span>
           </div>
 
           <div class="sub-plan-header">
             <div class="sub-plan-title-block">
               <div class="sub-plan-name">YAR-PRO</div>
-              <div class="sub-plan-desc">Профессиональный снайпер для одного оператора</div>
+              <div class="sub-plan-desc">Профессиональный инструмент для активного соло-перекупа</div>
             </div>
             <div class="sub-plan-price-block">
               <span class="sub-plan-price" id="subPrice-PRO">1 490 ₽</span>
@@ -2388,37 +2722,65 @@
             </div>
           </div>
 
+          <!-- Спецификация тарифа -->
+          <div class="sub-specs-strip pro">
+            <span>⏱ Частота: <b style="color: #FFF;">3–5 сек</b></span>
+            <span>🎯 Задач: <b style="color: var(--emerald);">15 активных</b></span>
+            <span>🌐 Прокси: <b style="color: #FFF;">Residential</b></span>
+          </div>
+
           <!-- Прогресс-бар текущей подписки -->
-          <div class="progress-bar-hud" style="margin: 4px 0 8px;">
+          <div class="progress-bar-hud" style="margin: 0 0 6px;">
             <div class="progress-bar-fill" style="width: 68%;"></div>
           </div>
-          <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-bottom: 12px; font-family: var(--font-mono);">
+          <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-bottom: 14px; font-family: var(--font-mono);">
             <span>Осталось: <b style="color: #FFF;">48ч 32м</b></span>
-            <span style="color: var(--emerald);">68% запаса</span>
+            <span style="color: var(--emerald); font-weight: 700;">68% запаса</span>
           </div>
 
           <div class="sub-features-list">
-            <div class="sub-feature-item"><span class="feat-icon">⚡</span> <span><b>15 активных поисков</b> по любым категориям</span></div>
-            <div class="sub-feature-item"><span class="feat-icon">🚀</span> <span>Высокая частота: <b>опрос каждые 4–5 сек</b></span></div>
-            <div class="sub-feature-item"><span class="feat-icon">📸</span> <span><b>HD-фотографии</b> лотов прямо в сообщении</span></div>
-            <div class="sub-feature-item"><span class="feat-icon">🛡</span> <span><b>Anti-Bot TLS 1.3</b> и обход капчи Avito</span></div>
-            <div class="sub-feature-item"><span class="feat-icon">👤</span> <span>Умный фильтр перекупов, ломбардов и дублей</span></div>
-            <div class="sub-feature-item"><span class="feat-icon">🎯</span> <span>Неограниченный список минус-слов</span></div>
-            <div class="sub-feature-item"><span class="feat-icon">📊</span> <span>Детект снижения цены (Price Drop Alert)</span></div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: var(--emerald);">✓</span>
+              <span><b>15 активных поисков</b> по любым категориям и городам РФ</span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: var(--emerald);">✓</span>
+              <span>Высокая скорость детекта: <b>опрос каждые 3–5 секунд</b></span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: var(--emerald);">✓</span>
+              <span>HD-фотографии и кнопки прямого перехода в Telegram</span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: var(--emerald);">✓</span>
+              <span>Anti-Bot TLS 1.3 и автоматическая ротация RU-прокси</span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: var(--emerald);">✓</span>
+              <span>Умный фильтр перекупов, ломбардов и дубликатов</span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: var(--emerald);">✓</span>
+              <span>Неограниченный список минус-слов</span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: var(--emerald);">✓</span>
+              <span>Детект снижения цены (Price Drop Alert)</span>
+            </div>
           </div>
         </div>
 
         <!-- 3. ULTRA SNIPER -->
         <div class="sub-plan-card ultra-tier" id="subCard-ULTRA" onclick="pickSubTier('ULTRA')">
           <div class="sub-plan-top-badge-row">
-            <span class="sub-ultra-badge">👑 ДОМИНАТОР РЫНКА</span>
-            <span class="cut-badge" style="background: #A855F7; color: #FFF; font-size: 8px;">МАКСИМУМ</span>
+            <span class="sub-ultra-badge">⚡ СУБ-СЕКУНДНЫЙ ПЕРЕХВАТ</span>
+            <span class="cut-badge" style="background: #A855F7; color: #FFF; font-size: 8px;">MAXIMUM POWER</span>
           </div>
 
           <div class="sub-plan-header">
             <div class="sub-plan-title-block">
               <div class="sub-plan-name">ULTRA SNIPER</div>
-              <div class="sub-plan-desc">Для арбитражников, перекупов и команд</div>
+              <div class="sub-plan-desc">Опережает сайт Авито · Для профессионалов и команд</div>
             </div>
             <div class="sub-plan-price-block">
               <span class="sub-plan-price" id="subPrice-ULTRA">3 990 ₽</span>
@@ -2426,23 +2788,81 @@
             </div>
           </div>
 
+          <!-- Спецификация тарифа -->
+          <div class="sub-specs-strip ultra">
+            <span>⏱ Реакция: <b style="color: #C084FC;">0.5–1.0 сек</b></span>
+            <span>🎯 Задач: <b style="color: #FFF;">БЕЗЛИМИТ</b></span>
+            <span>👥 Команда: <b style="color: #FFF;">До 5 чел.</b></span>
+          </div>
+
           <div class="sub-features-list">
-            <div class="sub-feature-item"><span class="feat-icon">⚡</span> <span><b>Суб-секундный перехват (0.5 – 1.0 сек)</b></span></div>
-            <div class="sub-feature-item"><span class="feat-icon">🤖</span> <span><b>Auto-DM бронь в первую секунду</b> <span class="tag-hot">KILLER</span><br><small style="color: #9E9EB2;">Мгновенный авто-ответ продавцу: бронь за вами</small></span></div>
-            <div class="sub-feature-item"><span class="feat-icon">🧠</span> <span><b>AI-калькулятор профита и маржи</b><br><small style="color: #9E9EB2;">Оценка: «Рынок 95k · Чистая выгода +25k (+36%)»</small></span></div>
-            <div class="sub-feature-item"><span class="feat-icon">📞</span> <span><b>Мгновенный парсинг номера телефона</b><br><small style="color: #9E9EB2;">Прямой звонок продавцу до открытия чатов</small></span></div>
-            <div class="sub-feature-item"><span class="feat-icon">👥</span> <span><b>До 5 операторов + Закрытый Telegram-канал команды</b></span></div>
-            <div class="sub-feature-item"><span class="feat-icon">👑</span> <span><b>Выделенный пул приватных резидентных RU-прокси</b></span></div>
-            <div class="sub-feature-item"><span class="feat-icon">♾</span> <span><b>Безлимит активных задач</b> по всей России</span></div>
-            <div class="sub-feature-item"><span class="feat-icon">💎</span> <span>Приоритетный VIP-саппорт и настройка фильтров</span></div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: #A855F7;">✓</span>
+              <span><b>Суб-секундный перехват (0.5 – 1.0 сек)</b></span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: #A855F7;">✓</span>
+              <span><b>Выделенный приватный пул RU-прокси</b> (пинг &lt;80ms)</span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: #A855F7;">✓</span>
+              <span><b>Приоритетная очередь доставки в Telegram</b> без задержек</span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: #A855F7;">✓</span>
+              <span><b>Auto-DM бронь продавцу в 1-ю секунду</b> <span class="tag-hot">KILLER</span></span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: #A855F7;">✓</span>
+              <span><b>Мгновенный парсинг номера телефона</b> до открытия чатов</span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: #A855F7;">✓</span>
+              <span><b>До 5 операторов + общий закрытый канал команды</b></span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: #A855F7;">✓</span>
+              <span><b>Безлимит активных задач</b> по всей России</span>
+            </div>
+            <div class="sub-feature-item">
+              <span class="feat-icon" style="color: #A855F7;">✓</span>
+              <span>Персональный VIP-саппорт и помощь в настройке ниш</span>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="sub-checkout-wrap">
+        <!-- Виджет: Сравнение скоростей и почему 0.8с решает -->
+        <div class="speed-compare-box">
+          <div class="speed-compare-title">
+            <span>⚡ Сравнение скоростей: почему 0.8с дает 100% выкуп</span>
+          </div>
+          <div class="speed-row">
+            <div>
+              <div style="font-weight: 700; color: #FFF;">Сайт Авито и обычные боты</div>
+              <div style="color: var(--text-muted); font-size: 10.5px; margin-top: 2px;">Задержка 15–30 секунд. Телефон продавца уже разрывается от звонков.</div>
+            </div>
+            <span class="speed-tag slow">15–30 сек</span>
+          </div>
+          <div class="speed-row">
+            <div>
+              <div style="font-weight: 700; color: #FFF;">Тариф YAR-PRO</div>
+              <div style="color: var(--text-muted); font-size: 10.5px; margin-top: 2px;">Перехват 78% выгодных предложений в нишах со средней конкуренцией.</div>
+            </div>
+            <span class="speed-tag pro">3–5 сек</span>
+          </div>
+          <div class="speed-row">
+            <div>
+              <div style="font-weight: 700; color: #FFF;">Тариф ULTRA SNIPER</div>
+              <div style="color: var(--text-muted); font-size: 10.5px; margin-top: 2px;">99.4% побед в гонке за iPhone, авто и электронику по сладкому прайсу. Пуш падает ДО появления на сайте!</div>
+            </div>
+            <span class="speed-tag ultra">0.5–1.0 сек</span>
+          </div>
+        </div>
         <!-- Выбор способа оплаты -->
-        <div class="task-card" style="margin-top: 14px;">
-          <span class="input-label" style="margin-bottom: 10px;">СПОСОБ ОПЛАТЫ</span>
+        <div class="task-card" style="margin-top: 8px; border: 1px solid rgba(255,255,255,0.12);">
+          <span class="input-label" style="margin-bottom: 12px; font-size: 10px; letter-spacing: 0.1em;">ВЫБЕРИТЕ СПОСОБ ОПЛАТЫ</span>
           <div class="payment-methods-grid">
             <div class="pay-method-pill active" id="pay-sbp" onclick="pickPayment('sbp', this)">
               <span class="pay-icon">💳</span>
@@ -2454,17 +2874,17 @@
             </div>
             <div class="pay-method-pill" id="pay-crypto" onclick="pickPayment('crypto', this)">
               <span class="pay-icon">💎</span>
-              <span>USDT TON / TRC20</span>
+              <span>USDT (TON/TRC20)</span>
             </div>
           </div>
 
-          <button class="btn-primary" id="btnPayAction" style="margin-top: 16px;" onclick="executePayment()">
+          <button class="btn-primary" id="btnPayAction" style="margin-top: 16px; background: linear-gradient(135deg, #10B981 0%, #059669 100%); color: #000; font-weight: 800; font-size: 13px;" onclick="executePayment()">
             ⚡ ПРОДЛИТЬ YAR-PRO (1 490 ₽)
           </button>
         </div>
 
-        <!-- Реферальная программа в стиле Incy VPN -->
-        <div class="task-card" style="margin-top: 12px; background: rgba(18, 22, 28, 0.7);">
+        <!-- Реферальная программа -->
+        <div class="task-card" style="margin-top: 14px; background: rgba(18, 22, 28, 0.7);">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
             <div>
               <div style="font-family: var(--font-display); font-size: 13px; font-weight: 800; color: #FFF; text-transform: uppercase;">
@@ -2529,40 +2949,91 @@
             </div>
           </div>
 
-          <!-- 2. Тариф YAR-PRO и время -->
-          <div class="task-card">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-              <div>
-                <div style="font-family: var(--font-display); font-size: 15px; font-weight: 800; color: #FFFFFF;">
-                  ТАРИФ YAR-PRO
+          <!-- 2. 3D ИНТЕРАКТИВНАЯ КАРТА ПОДПИСКИ (3D FLIP CARD) -->
+          <div class="vip-card-perspective" id="vipCardWrap" onclick="flipVipCard()">
+            <div class="vip-card-inner" id="vipCardInner">
+              <!-- Лицевая сторона карты: BLACK OBSIDIAN TITANIUM KEYCARD -->
+              <div class="vip-card-front">
+                <div class="card-top-row">
+                  <div class="card-chip-wrap">
+                    <!-- Реалистичный платиновый микрочип -->
+                    <svg class="cyber-chip-svg" viewBox="0 0 44 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <rect width="44" height="32" rx="5" fill="url(#chipGrad)" stroke="rgba(255,255,255,0.4)" stroke-width="0.8"/>
+                      <path d="M0 11H14M0 21H14M30 11H44M30 21H44M16 0V10M28 0V10M16 22V32M28 22V32" stroke="#334155" stroke-width="0.8"/>
+                      <rect x="14" y="10" width="16" height="12" rx="2" fill="#0F172A" stroke="#94A3B8" stroke-width="0.6"/>
+                      <circle cx="22" cy="16" r="2.5" fill="#E2E8F0"/>
+                      <defs>
+                        <linearGradient id="chipGrad" x1="0" y1="0" x2="44" y2="32" gradientUnits="userSpaceOnUse">
+                          <stop stop-color="#E2E8F0"/>
+                          <stop offset="0.5" stop-color="#CBD5E1"/>
+                          <stop offset="1" stop-color="#94A3B8"/>
+                        </linearGradient>
+                      </defs>
+                    </svg>
+
+                    <!-- Бесконтактный символ NFC -->
+                    <svg class="card-nfc-wave" width="16" height="18" viewBox="0 0 16 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M2 13.5C4 11 4 7 2 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                      <path d="M6 15.5C9 12 9 6 6 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                      <path d="M10 17.5C14 13 14 5 10 0.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+
+                  <div class="card-brand-label">
+                    <span class="card-brand-title">YARSCOUT</span>
+                    <span class="card-tier-indicator">
+                      <span class="pulse-dot" style="width: 5px; height: 5px;"></span> PRO ACTIVE
+                    </span>
+                  </div>
                 </div>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-                  Тестовый полнофункциональный период
+
+                <!-- Лазерный номер электронного пропуска -->
+                <div class="card-number-row">
+                  <span>YS-9041</span>
+                  <span>4802</span>
+                  <span>7719</span>
+                  <span>2026</span>
+                </div>
+
+                <div class="card-bottom-row">
+                  <div>
+                    <div class="card-holder-name">@yarscout_user</div>
+                    <div class="card-holder-sub">SNIPER OPERATOR ID: 90410386</div>
+                  </div>
+                  <div class="card-expiry-box">
+                    <div class="card-holder-sub">ОСТАЛОСЬ</div>
+                    <div class="card-expiry-val">48Ч 32М</div>
+                  </div>
+                </div>
+
+                <div class="card-flip-prompt">
+                  <span>↺ [ НАЖМИТЕ ДЛЯ СПЕЦИФИКАЦИИ ]</span>
                 </div>
               </div>
-              <span class="cut-badge" style="background: var(--emerald); color: #000;">72 ЧАСА</span>
-            </div>
 
-            <!-- Прогресс-бар -->
-            <div class="progress-bar-hud">
-              <div class="progress-bar-fill" style="width: 68%;"></div>
-            </div>
+              <!-- Обратная сторона карты: CARBON SPEC TERMINAL -->
+              <div class="vip-card-back">
+                <div class="card-magstripe"></div>
+                <div class="card-back-content">
+                  <div class="card-cvv-strip">
+                    <span class="cvv-label">AUTH HASH: <b>0x9041F8...B41E</b></span>
+                    <span class="cvv-value">0.18s DETECT</span>
+                    <span style="font-size: 9.5px; color: var(--emerald); font-weight: 700;">TLS 1.3 SECURE</span>
+                  </div>
 
-            <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 14px;">
-              <span>Осталось: <b style="color: #FFF;">48ч 32м</b></span>
-              <span style="color: var(--emerald); font-family: var(--font-mono);">68% запаса</span>
-            </div>
+                  <div class="card-specs-matrix">
+                    <div>● СЕТЬ: <b>RU-RESIDENTIAL #4 · PING 11ms</b></div>
+                    <div>● КАНАЛОВ: <b>15 / 15 АКТИВНЫХ ПОИСКОВ</b></div>
+                    <div>● СКОРОСТЬ: <b>3–5 СЕК ОПРОС · 100% WAF BYPASS</b></div>
+                    <div>● СТАТУС: <b style="color: var(--emerald);">АВТОНОМНЫЙ ПЕРЕХВАТ 24/7</b></div>
+                  </div>
 
-            <div class="task-chips" style="margin-bottom: 14px;">
-              <span class="chip highlight">⚡ 5 сек чек</span>
-              <span class="chip">📸 HD Фото</span>
-              <span class="chip">🛡 Анти-бан</span>
-              <span class="chip">📂 До 10 задач</span>
+                  <button class="btn-primary" style="height: 38px; font-size: 11px; margin: 0; padding: 0;" onclick="event.stopPropagation(); switchTab('tab-subscription', document.querySelectorAll('.nav-item')[2]);">
+                    ⚡ УПРАВЛЕНИЕ ПОДПИСКОЙ И ТАРИФАМИ
+                  </button>
+                </div>
+              </div>
             </div>
-
-            <button class="btn-secondary" onclick="openTariffModal()">
-              ⚡ УПРАВЛЕНИЕ ТАРИФАМИ
-            </button>
           </div>
 
           <!-- 3. Черный список -->
@@ -2795,13 +3266,13 @@
         <span style="cursor: pointer; font-size: 22px; color: var(--text-muted);" onclick="closeTariffModal()">&times;</span>
       </div>
 
-      <!-- План 1: Базовый -->
+      <!-- План 1: Пробный на 2 дня -->
       <div class="tariff-plan-card" id="tariffCard-START" onclick="pickTariff('START')">
         <div>
-          <div style="font-family: var(--font-display); font-size: 13px; font-weight: 700; color: #FFF;">YAR-START</div>
-          <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">3 поиска · 30-45 сек опрос · Текст в ЛС</div>
+          <div style="font-family: var(--font-display); font-size: 13px; font-weight: 700; color: #FFF;">TRIAL · 2 ДНЯ</div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">10 поисков · 4-5 сек опрос · Тест-драйв в Telegram</div>
         </div>
-        <span class="counter-tag">Бесплатно</span>
+        <span class="counter-tag" style="color: var(--emerald);">0 ₽ (2 дня)</span>
       </div>
 
       <!-- План 2: PRO (Активен) -->
@@ -2811,7 +3282,7 @@
             <span style="font-family: var(--font-display); font-size: 14px; font-weight: 800; color: #FFF;">YAR-PRO</span>
             <span class="cut-badge" style="font-size: 8px; padding: 2px 6px; background: var(--emerald); color: #000;">АКТИВЕН</span>
           </div>
-          <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">15 поисков · 4-5 сек интервал · HD фото · WAF обход</div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">15 поисков · 3-5 сек интервал · HD фото · WAF обход</div>
         </div>
         <span style="font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: #FFF;">1 490 ₽/мес</span>
       </div>
@@ -2820,7 +3291,7 @@
       <div class="tariff-plan-card" id="tariffCard-ULTRA" onclick="pickTariff('ULTRA')">
         <div>
           <div style="font-family: var(--font-display); font-size: 14px; font-weight: 800; color: #FFF;">ULTRA SNIPER</div>
-          <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Суб-секундный перехват · Auto-DM бронь · AI маржа · 5 мест</div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Суб-секундный перехват (0.5-1.0с) · Выделенные прокси · 5 мест</div>
         </div>
         <span style="font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: #FFF;">3 990 ₽/мес</span>
       </div>
@@ -3302,11 +3773,38 @@ void main() {
 
       if (tasksData.length === 0) {
         container.innerHTML = `
-          <div style="padding: 28px 20px; text-align: center; background: var(--surface); border: 1px dashed var(--border); border-radius: 16px; margin-bottom: 14px;">
-            <div style="font-size: 32px; margin-bottom: 8px;">📡</div>
-            <div style="font-family: var(--font-display); font-size: 14px; font-weight: 700; color: #FFF; margin-bottom: 4px;">Нет активных радаров</div>
-            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">Создайте свой поиск через конструктор или выберите готовый шаблон ниже</div>
-            <button class="btn-primary" style="max-width: 240px; margin: 0 auto;" onclick="openAddModal()">+ СОЗДАТЬ РАДАР</button>
+          <div style="background: rgba(14, 16, 24, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 18px; padding: 22px 18px; margin-bottom: 14px; text-align: center;">
+            <div style="font-family: var(--font-mono); font-size: 10px; color: var(--emerald); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 6px;">
+              ● СНАЙПЕР ГОТОВ К ЗАХВАТУ ЦЕЛИ
+            </div>
+            <div style="font-family: var(--font-display); font-size: 15px; font-weight: 800; color: #FFFFFF; margin-bottom: 4px;">
+              Запустите радар в 1 клик
+            </div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
+              Выберите готовую мишень с отсевом перекупов или настройте свою
+            </div>
+
+            <div class="quick-target-grid">
+              <div class="quick-target-card" onclick="applyPreset(0)">
+                <div class="quick-target-icon">📱</div>
+                <div class="quick-target-name">iPhone 15/16 Pro</div>
+                <div class="quick-target-price">до 75 000 ₽</div>
+              </div>
+              <div class="quick-target-card" onclick="applyPreset(1)">
+                <div class="quick-target-icon">🎮</div>
+                <div class="quick-target-name">PS5 Slim</div>
+                <div class="quick-target-price">до 38 000 ₽</div>
+              </div>
+              <div class="quick-target-card" onclick="applyPreset(2)">
+                <div class="quick-target-icon">⚡</div>
+                <div class="quick-target-name">RTX 4070 / 4080</div>
+                <div class="quick-target-price">до 65 000 ₽</div>
+              </div>
+            </div>
+
+            <button class="btn-primary" style="margin-top: 14px; width: 100%;" onclick="openAddModal()">
+              + СОБСТВЕННЫЙ ФИЛЬТР ПОИСКА
+            </button>
           </div>
         `;
         return;
@@ -3823,14 +4321,15 @@ void main() {
 
       const btn = document.getElementById('btnSelectTariff');
       if (!btn) return;
-      if (plan === 'START') btn.innerText = '⚡ ПЕРЕЙТИ НА YAR-START (БЕСПЛАТНО)';
+      if (plan === 'START') btn.innerText = '⚡ АКТИВИРОВАТЬ НА 2 ДНЯ (БЕСПЛАТНО)';
       else if (plan === 'PRO') btn.innerText = '⚡ ПРОДЛИТЬ YAR-PRO (1 490 ₽)';
       else if (plan === 'ULTRA') btn.innerText = '⚡ ПОДКЛЮЧИТЬ ULTRA SNIPER (3 990 ₽)';
     }
 
     function confirmTariffPlan() {
       haptic('success');
-      showToast(`⚡ Тариф «${selectedTariff}» активирован на 30 дней!`, 'success');
+      const periodText = selectedTariff === 'START' ? '2 дня (пробный доступ)' : '30 дней';
+      showToast(`⚡ Тариф «${selectedTariff}» активирован на ${periodText}!`, 'success');
       closeTariffModal();
     }
 
@@ -4017,7 +4516,7 @@ void main() {
       const currentPrice = prices[selectedSubTier] || '1 490 ₽';
 
       if (selectedSubTier === 'START') {
-        btn.innerText = '⚡ ПЕРЕЙТИ НА YAR-START (БЕСПЛАТНО)';
+        btn.innerText = '🎁 АКТИВИРОВАТЬ НА 2 ДНЯ (БЕСПЛАТНО)';
       } else if (selectedSubTier === 'PRO') {
         btn.innerText = `⚡ ОФОРМИТЬ YAR-PRO (${currentPrice})`;
       } else if (selectedSubTier === 'ULTRA') {
@@ -4027,6 +4526,10 @@ void main() {
 
     function executePayment() {
       haptic('success');
+      if (selectedSubTier === 'START') {
+        showToast('🎁 Пробный период на 2 дня активирован! Наслаждайтесь снайпером.', 'success');
+        return;
+      }
       const methodLabels = {
         'sbp': 'СБП / Картой',
         'stars': 'Telegram Stars ⭐',
@@ -4051,48 +4554,34 @@ void main() {
     }
 
     /* ============================================== */
-    /* ИНТРО СПЛЭШ-ЭКРАН / ВЫЛЕТ ЛОГОТИПА YARSCOUT */
+    /* 3D КАРТА ПОДПИСКИ & НОВЫЙ КИБЕР-СПЛЭШ */
     /* ============================================== */
-    let splashDismissed = false;
+    function flipVipCard() {
+      haptic('medium');
+      const wrap = document.getElementById('vipCardWrap');
+      if (wrap) wrap.classList.toggle('flipped');
+    }
 
-    function dismissSplash() {
-      if (splashDismissed) return;
-      splashDismissed = true;
-      const splash = document.getElementById('splashScreen');
+    let cyberSplashDismissed = false;
+    function dismissCyberSplash() {
+      if (cyberSplashDismissed) return;
+      cyberSplashDismissed = true;
+      const splash = document.getElementById('cyberSplash');
       if (splash) {
         splash.classList.add('fade-out');
         setTimeout(() => {
           splash.style.display = 'none';
-        }, 550);
+        }, 450);
       }
-    }
-
-    function applyPreferredLogo() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const logoParam = urlParams.get('logo') || localStorage.getItem('yarscout_preferred_logo') || '1';
-      const logoMap = {
-        '1': '/assets/aero_blades.jpg',
-        '2': '/assets/stealth_wings.jpg',
-        '3': '/assets/apex_titanium.jpg',
-        '4': '/assets/ruby_jewel.jpg',
-        '5': '/assets/liquid_raptor.jpg'
-      };
-      const chosenSrc = logoMap[logoParam] || logoMap['1'];
-      const splashImg = document.getElementById('splash3DImg');
-      if (splashImg) splashImg.src = chosenSrc;
-    }
-
-    function runSplashSequence() {
-      applyPreferredLogo();
-      // Даем пользователю насладиться монументальной 3D-эмблемой
-      setTimeout(() => {
-        dismissSplash();
-      }, 2600);
     }
 
     // Инициализация при старте
     window.addEventListener('DOMContentLoaded', () => {
-      runSplashSequence();
+      // Плавное авто-исчезновение кибер-интро через 1.1 секунды
+      setTimeout(() => {
+        dismissCyberSplash();
+      }, 1100);
+
       renderTasks();
       renderPresets();
       initProfileState();
