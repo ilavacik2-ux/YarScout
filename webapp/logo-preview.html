@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>YarScout — Выбор логотипа</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050608;
+      --card-bg: rgba(16, 18, 26, 0.75);
+      --border: rgba(255, 255, 255, 0.10);
+      --border-active: rgba(255, 255, 255, 0.40);
+      --emerald: #10B981;
+      --text: #FFFFFF;
+      --text-muted: #8E8EA0;
+      --font-display: 'Unbounded', sans-serif;
+      --font-body: 'Inter Tight', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 40px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Точечная сетка Miracle */
+    .halftone-bg {
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+      background-size: 8px 8px;
+      opacity: 0.65;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Органический свет */
+    .ambient-light {
+      position: fixed;
+      top: -20%;
+      left: 10%;
+      width: 80%;
+      height: 70%;
+      background: radial-gradient(ellipse at center, rgba(140, 160, 220, 0.15) 0%, transparent 65%);
+      filter: blur(60px);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 640px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .page-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .page-title {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 5vw, 28px);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      margin-bottom: 8px;
+    }
+
+    .page-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 440px;
+      line-height: 1.45;
+    }
+
+    /* Карточки концептов */
+    .concept-card {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 20px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .concept-card:hover, .concept-card.selected {
+      border-color: var(--border-active);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(255, 255, 255, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .concept-card.selected {
+      border-color: #FFFFFF;
+    }
+
+    .concept-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .concept-stage {
+      min-height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 10px;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.04) 0%, transparent 70%);
+      border-radius: 14px;
+      margin-bottom: 18px;
+    }
+
+    .concept-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 14px;
+    }
+
+    .concept-name {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .concept-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .select-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      transition: all 0.2s;
+    }
+
+    .concept-card.selected .select-btn {
+      background: #FFFFFF;
+      color: #000000;
+      border-color: #FFFFFF;
+    }
+
+    /* ========================================= */
+    /* КОНЦЕПТ 1: SHADOW FALCON (Швейцарский стиль) */
+    /* ========================================= */
+    .c1-lockup {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .c1-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 0.88;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(34px, 7vw, 44px);
+      letter-spacing: -0.04em;
+      color: #FFFFFF;
+    }
+
+    .c1-badge-wrap {
+      position: relative;
+      width: clamp(68px, 14vw, 84px);
+      height: clamp(68px, 14vw, 84px);
+      flex-shrink: 0;
+      filter: drop-shadow(0 10px 25px rgba(0, 0, 0, 0.8));
+    }
+
+    .c1-badge-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .c1-star {
+      color: #FFFFFF;
+      font-size: 20px;
+      margin-left: 3px;
+      display: inline-block;
+      vertical-align: super;
+      line-height: 0;
+      animation: c1Star 3s infinite ease-in-out;
+    }
+
+    @keyframes c1Star {
+      0%, 100% { opacity: 0.8; transform: scale(1) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.2) rotate(15deg); }
+    }
+
+    .c1-reg {
+      position: absolute;
+      top: -10px;
+      left: -10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    /* ========================================= */
+    /* КОНЦЕПТ 2: MIRACLE CYBER SPARK (Люкс + Звезда) */
+    /* ========================================= */
+    .c2-lockup {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .c2-star-symbol {
+      width: clamp(74px, 15vw, 92px);
+      height: clamp(74px, 15vw, 92px);
+      position: relative;
+      filter: drop-shadow(0 0 25px rgba(255, 255, 255, 0.45));
+    }
+
+    .c2-text {
+      font-family: var(--font-body);
+      font-weight: 800;
+      font-size: clamp(26px, 5.5vw, 34px);
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      text-transform: lowercase;
+    }
+
+    .c2-sparkles {
+      font-size: 20px;
+      color: #FFFFFF;
+      text-shadow: 0 0 12px #FFFFFF;
+    }
+
+    /* ========================================= */
+    /* КОНЦЕПТ 3: TACTICAL SNIPER RADAR (Хищный снайпер) */
+    /* ========================================= */
+    .c3-lockup {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .c3-emblem {
+      width: clamp(72px, 15vw, 88px);
+      height: clamp(72px, 15vw, 88px);
+      position: relative;
+      filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.9));
+    }
+
+    .c3-text-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 0.92;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(30px, 6.5vw, 40px);
+      letter-spacing: -0.03em;
+    }
+
+    .c3-tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      color: var(--emerald);
+      margin-top: 6px;
+      text-transform: uppercase;
+    }
+
+    /* Кнопка применения */
+    .apply-bar {
+      position: sticky;
+      bottom: 20px;
+      width: 100%;
+      max-width: 640px;
+      z-index: 10;
+      background: rgba(10, 12, 18, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 16px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.8);
+    }
+
+    .apply-btn {
+      background: #FFFFFF;
+      color: #000000;
+      border: none;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 900;
+      padding: 12px 24px;
+      border-radius: 10px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: all 0.2s;
+    }
+
+    .apply-btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+  <div class="halftone-bg"></div>
+  <div class="ambient-light"></div>
+
+  <div class="container">
+    <div class="page-header">
+      <h1 class="page-title">ВЫБЕРИ ЛОГОТИП</h1>
+      <p class="page-subtitle">3D-концепты из полированного титана, жидкого хрома и рубинового хрусталя. Без биологических орлов — чистая автоспортивная аэродинамика гиперкаров.</p>
+    </div>
+
+    <!-- ВАРИАНТ 1: AERO BLADE WINGS 3D -->
+    <div class="concept-card selected" id="card-1" onclick="selectConcept(1)">
+      <div class="concept-badge" style="background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.35); color: #FFFFFF;"><span>01</span> · AERO BLADE WINGS 3D (МЕНЬШЕ ИИ, БОЛЬШЕ АВТОСПОРТА)</div>
+      <div class="concept-stage" style="background: #030305; padding: 12px; border-radius: 14px;">
+        <img src="/assets/aero_blades.jpg" alt="Aero Blade Wings 3D" style="width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); display: block; box-shadow: 0 10px 30px rgba(0,0,0,0.85);">
+      </div>
+      <div class="concept-info">
+        <div>
+          <div class="concept-name">Aero Blade Wings (Аэродинамические крылья гиперкара)</div>
+          <div class="concept-desc">Идеальная доработка 3-го варианта: убраны клюв, голова и перья птицы. Чистые титановые аэродинамические закрылки и стреловидное ядро Y с зеркальным хромом и радужной призмой.</div>
+        </div>
+        <button class="select-btn">ВЫБРАН</button>
+      </div>
+    </div>
+
+    <!-- ВАРИАНТ 2: STEALTH SHIELD WINGS 3D -->
+    <div class="concept-card" id="card-2" onclick="selectConcept(2)">
+      <div class="concept-badge" style="background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); color: #FFFFFF;"><span>02</span> · STEALTH SHIELD WINGS 3D</div>
+      <div class="concept-stage" style="background: #030305; padding: 12px; border-radius: 14px;">
+        <img src="/assets/stealth_wings.jpg" alt="Stealth Shield Wings 3D" style="width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); display: block; box-shadow: 0 10px 30px rgba(0,0,0,0.85);">
+      </div>
+      <div class="concept-info">
+        <div>
+          <div class="concept-name">Stealth Shield Wings (Стиль бейджей Genesis & Aston Martin)</div>
+          <div class="concept-desc">Горизонтальные граненые закрылки из жидкого титана, обрамляющие центральный стелс-щит Y на темно-рубиновом фоне.</div>
+        </div>
+        <button class="select-btn">ВЫБРАТЬ</button>
+      </div>
+    </div>
+
+    <!-- ВАРИАНТ 3: APEX TITANIUM MONOGRAM 3D -->
+    <div class="concept-card" id="card-3" onclick="selectConcept(3)">
+      <div class="concept-badge" style="background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); color: #FFFFFF;"><span>03</span> · APEX TITANIUM MONOGRAM 3D</div>
+      <div class="concept-stage" style="background: #030305; padding: 12px; border-radius: 14px;">
+        <img src="/assets/apex_titanium.jpg" alt="Apex Titanium Monogram 3D" style="width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); display: block; box-shadow: 0 10px 30px rgba(0,0,0,0.85);">
+      </div>
+      <div class="concept-info">
+        <div>
+          <div class="concept-name">Apex Titanium (Титановая монограмма Y из Pinterest)</div>
+          <div class="concept-desc">Точно как в вашем видео: монолитная 3D-монограмма Y из полированного зеркального титана с радужной призматической дисперсией света на гранях.</div>
+        </div>
+        <button class="select-btn">ВЫБРАТЬ</button>
+      </div>
+    </div>
+
+    <!-- ВАРИАНТ 4: HYPERCAR RUBY JEWEL 3D -->
+    <div class="concept-card" id="card-4" onclick="selectConcept(4)">
+      <div class="concept-badge" style="background: rgba(220, 38, 38, 0.25); border-color: rgba(220, 38, 38, 0.5); color: #FCA5A5;"><span>04</span> · HYPERCAR RUBY JEWEL 3D (GUSTAVO)</div>
+      <div class="concept-stage" style="background: #030305; padding: 12px; border-radius: 14px;">
+        <img src="/assets/ruby_jewel.jpg" alt="Hypercar Ruby Jewel 3D" style="width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); display: block; box-shadow: 0 10px 30px rgba(0,0,0,0.85);">
+      </div>
+      <div class="concept-info">
+        <div>
+          <div class="concept-name">Hypercar Ruby Jewel (Красный хрусталь GUSTAVO & карбон)</div>
+          <div class="concept-desc">Прямой перенос референса GUSTAVO в 3D: граненый рубиновый кристалл, преломляющий свет, титановые скоростные крылья и карбоновое шасси.</div>
+        </div>
+        <button class="select-btn">ВЫБРАТЬ</button>
+      </div>
+    </div>
+
+    <!-- КНОПКА ПРИМЕНЕНИЯ -->
+    <div class="apply-bar">
+      <div>
+        <div style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">ВЫБРАННЫЙ СТИЛЬ:</div>
+        <div id="selectedTitle" style="font-weight: 800; font-size: 14px; color: #FFFFFF;">01 · Aero Blade Wings 3D</div>
+      </div>
+      <button class="apply-btn" onclick="applyChoice()">ПРИМЕНИТЬ В БОТА</button>
+    </div>
+  </div>
+
+  <script>
+    let activeConcept = 1;
+    const names = {
+      1: "01 · Aero Blade Wings 3D",
+      2: "02 · Stealth Shield Wings 3D",
+      3: "03 · Apex Titanium Monogram 3D",
+      4: "04 · Hypercar Ruby Jewel 3D"
+    };
+
+    function selectConcept(id) {
+      activeConcept = id;
+      document.querySelectorAll('.concept-card').forEach((c, idx) => {
+        if (idx + 1 === id) {
+          c.classList.add('selected');
+          c.querySelector('.select-btn').innerText = 'ВЫБРАН';
+        } else {
+          c.classList.remove('selected');
+          c.querySelector('.select-btn').innerText = 'ВЫБРАТЬ';
+        }
+      });
+      document.getElementById('selectedTitle').innerText = names[id];
+      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback) {
+        window.Telegram.WebApp.HapticFeedback.impactOccurred('medium');
+      }
+    }
+
+    function applyChoice() {
+      // Сохраняем в localStorage и перенаправляем на главную
+      localStorage.setItem('yarscout_preferred_logo', activeConcept);
+      alert('Выбран концепт ' + activeConcept + '! Сейчас обновим заставку и сайт.');
+      window.location.href = '/index.html?logo=' + activeConcept;
+    }
+  </script>
+</body>
+</html>
