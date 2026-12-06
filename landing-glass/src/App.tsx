@@ -64,8 +64,15 @@ export function App() {
           </defs>
         </svg>
 
-        {/* Global fixed background video */}
+        {/* Global fixed background video + ambient fallback glow */}
         <div className="fixed inset-0 z-0 pointer-events-none will-change-transform" aria-hidden="true">
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(900px circle at 62% 38%, rgba(0, 210, 255, 0.24), transparent 55%), radial-gradient(750px circle at 35% 65%, rgba(11, 37, 81, 0.55), transparent 60%)',
+            }}
+          />
           <video
             ref={videoRef}
             autoPlay
@@ -73,10 +80,10 @@ export function App() {
             muted
             playsInline
             preload="auto"
-            className="w-full h-full object-cover pointer-events-none"
+            className="relative w-full h-full object-cover pointer-events-none"
             src={VIDEO_URL}
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0c0c0c]/60 via-[#0c0c0c]/20 to-[#0c0c0c]/85" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0c0c0c]/55 via-[#0c0c0c]/15 to-[#0c0c0c]/85" />
         </div>
 
         {/* Foreground content */}
