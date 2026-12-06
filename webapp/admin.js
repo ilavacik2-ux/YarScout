@@ -10,6 +10,7 @@ const auditLabels = {
   ADMIN_LOCKOUT: "Ограничение входа",
   ADMIN_SET_PLAN: "Смена тарифа",
   ADMIN_USER_STATUS: "Изменение статуса",
+  ADMIN_BROADCAST: "Рассылка в Telegram",
 };
 
 function element(tag, text = "", className = "") {
@@ -351,6 +352,27 @@ $("logoutBtn").addEventListener("click", async () => {
 
 $("refreshBtn").addEventListener("click", loadOverview);
 $("userSearch").addEventListener("input", renderUsers);
+
+$("broadcastForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const submit = $("broadcastSubmit");
+  if (submit.disabled) return;
+  const text = $("broadcastText").value.trim();
+  if (!text) return;
+  submit.disabled = true;
+  feedback("broadcastStatus", "Отправляем уведомления в Telegram…");
+  try {
+    const res = await api("POST", "/api/admin/broadcast", { text });
+    $("broadcastForm").reset();
+    feedback("broadcastStatus", `Готово! Доставлено: ${res.sent}, ошибок: ${res.failed}.`);
+    await loadOverview();
+  } catch (err) {
+    feedback("broadcastStatus", err.message, true);
+    if (err.status === 401) await loadOverview();
+  } finally {
+    submit.disabled = false;
+  }
+});
 
 function showSection() {
   const links = Array.from(document.querySelectorAll(".rail nav a"));

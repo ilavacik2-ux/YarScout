@@ -182,6 +182,7 @@ BODY_FIELDS = {
     "admin_balance": ({"amount"}, set()),
     "admin_toggle": ({"is_active"}, set()),
     "admin_create_promo": ({"code", "type", "value"}, {"max_uses"}),
+    "admin_broadcast": ({"text"}, set()),
 }
 
 
@@ -623,6 +624,25 @@ def create_api_app(
         storage.add_audit_log("ADMIN_DEL_PROMO", code, ip=request["client_ip"])
         return web.json_response({"ok": True, "code": code})
 
+    async def handle_admin_broadcast(request):
+        text = require_text(request["body"].get("text", ""), 2000)
+        if not bot_token:
+            raise ApiError(400, "BOT_TOKEN не настроен. Запустите сервер с токеном Telegram-бота.")
+        from aiogram import Bot
+
+        users = [u for u in storage.get_all_users_summary() if u.get("is_active", True) and int(u["user_id"]) > 0]
+        sent = 0
+        failed = 0
+        async with Bot(token=bot_token).context() as tg_bot:
+            for u in users:
+                try:
+                    await tg_bot.send_message(chat_id=int(u["user_id"]), text=text)
+                    sent += 1
+                except Exception:
+                    failed += 1
+        storage.add_audit_log("ADMIN_BROADCAST", f"sent={sent}, failed={failed}", ip=request["client_ip"])
+        return web.json_response({"ok": True, "sent": sent, "failed": failed})
+
     async def handle_redeem_promo(request):
         uid = request["uid"]
         limits.check("promo", uid, 8, 60)
@@ -664,6 +684,7 @@ def create_api_app(
         web.delete("/api/admin/radars/{task_id}", handle_admin_delete_radar, name="admin_delete_radar"),
         web.post("/api/admin/promos", handle_admin_create_promo, name="admin_create_promo"),
         web.delete("/api/admin/promos/{code}", handle_admin_delete_promo, name="admin_delete_promo"),
+        web.post("/api/admin/broadcast", handle_admin_broadcast, name="admin_broadcast"),
         web.get("/admin", handle_admin_page),
         web.get("/landing", handle_landing),
         web.get("/landing/", handle_landing),
