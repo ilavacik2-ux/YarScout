@@ -20,7 +20,7 @@ export const gradientStyle: CSSProperties = {
 export function LogoMark({ className = 'w-8 h-8' }: { className?: string }) {
   return (
     <img
-      src="/glass/yarscout-logo.jpg"
+      src={`${import.meta.env.BASE_URL}yarscout-logo.jpg`}
       alt="YarScout"
       className={`${className} rounded-lg object-contain mix-blend-screen select-none`}
     />
