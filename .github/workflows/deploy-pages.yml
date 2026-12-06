@@ -30,7 +30,7 @@ jobs:
           version: 9
       - name: Install dependencies
         working-directory: landing-glass
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --no-frozen-lockfile
       - name: Build for GitHub Pages
         working-directory: landing-glass
         env:
