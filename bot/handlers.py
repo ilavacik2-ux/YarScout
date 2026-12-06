@@ -1,8 +1,9 @@
 from __future__ import annotations
-import re
-from typing import Union
+from datetime import datetime, timedelta, timezone
+from html import escape
+import urllib.parse
 from aiogram import Router, F
-from aiogram.filters import CommandStart, Command
+from aiogram.filters import CommandStart, Command, CommandObject
 from aiogram.types import (
     Message,
     CallbackQuery,
@@ -13,10 +14,47 @@ from aiogram.types import (
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 
-from .storage import BotStorage
+from .storage import BotStorage, PLANS, RadarLimitReached, TrialExpired
 from .config import WEB_APP_URL
+from core.models import valid_avito_url
 
 router = Router()
+MOSCOW_TIME = timezone(timedelta(hours=3))
+
+
+def greeting(name, hour):
+    if 5 <= hour < 12:
+        salutation = "Доброе утро"
+    elif 12 <= hour < 18:
+        salutation = "Добрый день"
+    elif 18 <= hour < 23:
+        salutation = "Добрый вечер"
+    else:
+        salutation = "Доброй ночи"
+    return f"{salutation}, {escape(name)}!" if name else f"{salutation}!"
+
+
+def account_dates(info):
+    lines = []
+    if info.get("created_at"):
+        registered = datetime.fromtimestamp(info["created_at"], MOSCOW_TIME)
+        lines.append(f"Регистрация · {registered:%d.%m.%Y %H:%M} МСК")
+    plan = info["plan"]
+    if plan["status"] == "expired":
+        lines.append("Пробный период завершён. Выберите платный тариф, чтобы включить радары.")
+    elif plan["status"] == "trial":
+        deadline = datetime.fromtimestamp(plan["trial_ends_at"], MOSCOW_TIME)
+        lines.append(f"Пробный период до {deadline:%d.%m.%Y %H:%M} МСК")
+    return "\n".join(lines)
+
+
+async def active_account(event, storage: BotStorage):
+    uid = event.from_user.id if event.from_user else None
+    return uid is not None and (not storage.user_exists(uid) or storage.is_user_active(uid))
+
+
+router.message.filter(active_account)
+router.callback_query.filter(active_account)
 
 
 class AddSearchStates(StatesGroup):
@@ -26,67 +64,305 @@ class AddSearchStates(StatesGroup):
     waiting_for_shops = State()
 
 
+class PromoStates(StatesGroup):
+    waiting_for_code = State()
+
+
 def get_main_menu_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text="⚡️ Открыть YarScout (Mini App)",
-                    web_app=WebAppInfo(url=WEB_APP_URL)
-                )
-            ],
-            [
-                InlineKeyboardButton(
-                    text="🎨 Сравнить логотипы (Nexcube & Gustavo)",
-                    web_app=WebAppInfo(url=f"{WEB_APP_URL}/logo-preview.html")
-                )
-            ],
-            [
-                InlineKeyboardButton(text="➕ Добавить поиск в чате", callback_data="btn_add_search"),
-                InlineKeyboardButton(text="📋 Мои поиски", callback_data="btn_my_searches")
-            ],
-            [
-                InlineKeyboardButton(text="🚫 Черный список", callback_data="btn_blacklist"),
-                InlineKeyboardButton(text="ℹ️ О сервисе", callback_data="btn_about")
-            ]
+            [InlineKeyboardButton(text="🔍 Новый радар", callback_data="btn_add_search"),
+             InlineKeyboardButton(text="📋 Мои радары", callback_data="btn_my_searches")],
+            [InlineKeyboardButton(text="💳 Тарифы и подписка", callback_data="btn_tariffs"),
+             InlineKeyboardButton(text="🎟 Промокод", callback_data="btn_promo")],
+            [InlineKeyboardButton(text="👤 Профиль", callback_data="btn_profile"),
+             InlineKeyboardButton(text="🚫 Чёрный список", callback_data="btn_blacklist")],
+            [InlineKeyboardButton(text="❓ Как это работает", callback_data="btn_about")],
         ]
     )
 
 
 @router.message(CommandStart())
-async def cmd_start(message: Message, storage: BotStorage):
+async def cmd_start(message: Message, storage: BotStorage, command: CommandObject):
+    if command.args == "notifytest":
+        await notify_test(message)
+        return
+    if command.args == "register":
+        await cb_web_login(message, storage)
+        return
     user_id = message.from_user.id
-    username = message.from_user.username
-    storage.register_user(user_id, username)
+    storage.register_user(user_id, message.from_user.username, message.from_user.first_name)
+    if command.args in ("buy_pro", "buy_team"):
+        plan_key = command.args.split("_", 1)[1]
+        await show_plan_checkout(message, storage, plan_key)
+        return
+    tasks = storage.get_user_tasks(user_id)
+    active = sum(1 for t in tasks if t.get("is_active", True))
+    plan = storage.get_user_plan(user_id)
 
     text = (
-        "🦅 <b>Добро пожаловать в «YarScout»!</b>\n\n"
-        "Умный сервис мониторинга и мгновенного перехвата новых объявлений с <b>Avito</b>.\n"
-        "Мы отслеживаем появление выгодных лотов быстрее остальных покупателей и перекупов.\n\n"
-        "🔹 <b>Как начать?</b>\n"
-        "Нажмите кнопку <b>«➕ Добавить поиск в чате»</b> ниже, отправьте ссылку с Авито — и скаут сразу приступит к работе!"
+        f"{greeting(message.from_user.first_name, datetime.now(MOSCOW_TIME).hour)}\n\n"
+        "<b>YarScout — радар выгодных объявлений Avito</b>\n"
+        "Нажмите «Новый радар», укажите товар и бюджет — свежие лоты ниже рынка будут приходить прямо сюда.\n\n"
+        f"Тариф <b>{plan['label']}</b> · Активные радары <b>{active}/{plan['max_radars']}</b>"
     )
     await message.answer(text, reply_markup=get_main_menu_keyboard(), parse_mode="HTML")
 
 
 @router.callback_query(F.data == "btn_main_menu")
-async def cb_main_menu(call: CallbackQuery):
-    text = "🦅 <b>Главное меню «YarScout»</b>\nВыберите действие:"
+async def cb_main_menu(call: CallbackQuery, storage: BotStorage):
+    tasks = storage.get_user_tasks(call.from_user.id)
+    active = sum(1 for t in tasks if t.get("is_active", True))
+    plan = storage.get_user_plan(call.from_user.id)
+    text = (
+        "<b>YarScout</b>\n\n"
+        f"Тариф <b>{plan['label']}</b> · Активные радары <b>{active}/{plan['max_radars']}</b>"
+    )
     await call.message.edit_text(text, reply_markup=get_main_menu_keyboard(), parse_mode="HTML")
     await call.answer()
+
+
+@router.callback_query(F.data == "btn_profile")
+@router.message(Command("profile"))
+async def cb_profile(event: Message | CallbackQuery, storage: BotStorage):
+    user_id = event.from_user.id
+    username = event.from_user.username
+    storage.register_user(user_id, username, event.from_user.first_name)
+    info = storage.get_user_info(user_id)
+    tasks = storage.get_user_tasks(user_id)
+    active = sum(1 for t in tasks if t.get("is_active", True))
+    plan = info["plan"]
+
+    uname = f"@{escape(info['username'])}" if info.get("username") else "не указан"
+    text = (
+        "👤 <b>Профиль оператора</b>\n\n"
+        f"• <b>Telegram:</b> {uname} (<code>{user_id}</code>)\n"
+        f"{account_dates(info)}\n"
+        f"• <b>Тариф:</b> {plan['label']} (до {plan['max_radars']} радаров)\n"
+        f"• <b>Баланс:</b> <b>{info['balance']} ₽</b>\n"
+        f"• <b>Радары:</b> {active} активных / {len(tasks)} всего\n\n"
+        "<i>Все изменения на сайте и в боте синхронизируются мгновенно.</i>"
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="💳 Сменить тариф", callback_data="btn_tariffs"),
+         InlineKeyboardButton(text="🎟 Ввести промокод", callback_data="btn_promo")],
+        [InlineKeyboardButton(text="🔑 Код для сайта", callback_data="btn_web_login")],
+        [InlineKeyboardButton(text="⬅️ Назад", callback_data="btn_main_menu")],
+    ])
+    if isinstance(event, CallbackQuery):
+        await event.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+        await event.answer()
+    else:
+        await event.answer(text, reply_markup=kb, parse_mode="HTML")
+
+
+async def show_plan_checkout(event: Message | CallbackQuery, storage: BotStorage, plan_key: str):
+    if plan_key not in ("pro", "team"):
+        return
+    user_id = event.from_user.id
+    info = storage.get_user_info(user_id)
+    plan = PLANS[plan_key]
+    current_plan = info["plan"]
+    balance = int(info.get("balance", 0))
+    enough = balance >= plan["price"]
+
+    text = (
+        f"💳 <b>Оформление тарифа {plan['label']}</b>\n\n"
+        f"• <b>Стоимость:</b> {plan['price']} ₽ / мес\n"
+        f"• <b>Лимит радаров:</b> до {plan['max_radars']}\n"
+        f"• <b>Скорость опроса:</b> каждые {plan['speed_sec']} сек\n"
+        f"• <b>Инфраструктура:</b> сервер и RU-прокси уже включены\n\n"
+        f"Ваш текущий тариф: <b>{current_plan['label']}</b> · Баланс: <b>{balance} ₽</b>\n\n"
+        + (
+            "На вашем балансе достаточно средств — нажмите кнопку ниже для мгновенной активации."
+            if enough
+            else "Для активации пополните баланс через администратора или введите промокод, выданный после оплаты."
+        )
+    )
+    buttons = []
+    if enough:
+        buttons.append([
+            InlineKeyboardButton(
+                text=f"⚡ Активировать за {plan['price']} ₽",
+                callback_data=f"buy_plan_balance:{plan_key}",
+            )
+        ])
+    buttons.append([InlineKeyboardButton(text="🎟 Активировать промокод", callback_data="btn_promo")])
+    buttons.append([InlineKeyboardButton(text="⬅️ Все тарифы", callback_data="btn_tariffs")])
+    buttons.append([InlineKeyboardButton(text="🏠 Главное меню", callback_data="btn_main_menu")])
+    kb = InlineKeyboardMarkup(inline_keyboard=buttons)
+
+    if isinstance(event, CallbackQuery):
+        await event.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+        await event.answer()
+    else:
+        await event.answer(text, reply_markup=kb, parse_mode="HTML")
+
+
+@router.callback_query(F.data == "btn_tariffs")
+@router.message(Command("tariffs"))
+async def cb_tariffs(event: Message | CallbackQuery, storage: BotStorage):
+    user_id = event.from_user.id
+    storage.register_user(user_id, event.from_user.username, event.from_user.first_name)
+    info = storage.get_user_info(user_id)
+    current = info["plan"]
+
+    text = (
+        "💳 <b>Тарифы YarScout</b>\n\n"
+        "• <b>Пробный (48 часов)</b> — 0 ₽\n"
+        "  2 радара · опрос каждые 15 сек · фильтр минус-слов\n\n"
+        "• <b>Pro</b> — <b>1 490 ₽ / мес</b>\n"
+        "  15 радаров · опрос каждые 5 сек · отсечение магазинов, VAS и чёрный список\n\n"
+        "• <b>Team</b> — <b>3 490 ₽ / мес</b>\n"
+        "  50 радаров · опрос каждые 3 сек · мульти-городской поиск и приоритетные RU-прокси\n\n"
+        f"Ваш текущий тариф: <b>{current['label']}</b> · Баланс: <b>{info['balance']} ₽</b>\n"
+        "<i>Серверы и пул RU-прокси уже включены в стоимость тарифа.</i>"
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="⚡ Выбрать Pro — 1 490 ₽", callback_data="select_plan:pro")],
+        [InlineKeyboardButton(text="🚀 Выбрать Team — 3 490 ₽", callback_data="select_plan:team")],
+        [InlineKeyboardButton(text="🎟 Активировать промокод", callback_data="btn_promo")],
+        [InlineKeyboardButton(text="⬅️ Назад", callback_data="btn_main_menu")],
+    ])
+    if isinstance(event, CallbackQuery):
+        await event.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+        await event.answer()
+    else:
+        await event.answer(text, reply_markup=kb, parse_mode="HTML")
+
+
+@router.callback_query(F.data.in_({"select_plan:pro", "select_plan:team"}))
+async def cb_select_plan(call: CallbackQuery, storage: BotStorage):
+    plan_key = call.data.split(":", 1)[1]
+    await show_plan_checkout(call, storage, plan_key)
+
+
+@router.callback_query(F.data.in_({"buy_plan_balance:pro", "buy_plan_balance:team"}))
+async def cb_buy_plan_balance(call: CallbackQuery, storage: BotStorage):
+    plan_key = call.data.split(":", 1)[1]
+    result = storage.purchase_plan_from_balance(call.from_user.id, plan_key)
+    if not result["ok"]:
+        await call.answer(result["error"], show_alert=True)
+        return
+    plan = result["plan"]
+    text = (
+        f"🎉 <b>Тариф {plan['label']} активирован!</b>\n\n"
+        f"• Доступно радаров: <b>{plan['max_radars']}</b>\n"
+        f"• Скорость опроса: <b>{plan['speed_sec']} сек</b>\n"
+        f"• Остаток баланса: <b>{result['balance']} ₽</b>\n\n"
+        "Можете сразу запускать новые поиски!"
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🔍 Новый радар", callback_data="btn_add_search"),
+         InlineKeyboardButton(text="📋 Мои радары", callback_data="btn_my_searches")],
+        [InlineKeyboardButton(text="🏠 Главное меню", callback_data="btn_main_menu")],
+    ])
+    await call.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+    await call.answer("Подписка активирована!")
+
+
+@router.callback_query(F.data == "btn_promo")
+@router.message(Command("promo"))
+async def cb_promo(event: Message | CallbackQuery, state: FSMContext, storage: BotStorage):
+    storage.register_user(event.from_user.id, event.from_user.username, event.from_user.first_name)
+    if isinstance(event, Message) and event.text:
+        parts = event.text.strip().split(maxsplit=1)
+        if len(parts) == 2:
+            res = storage.redeem_promo(event.from_user.id, parts[1])
+            msg = f"✅ {res['message']}!" if res["ok"] else f"⚠️ {res['error']}"
+            await event.answer(msg, reply_markup=get_main_menu_keyboard())
+            return
+
+    await state.set_state(PromoStates.waiting_for_code)
+    text = (
+        "🎟 <b>Активация промокода</b>\n\n"
+        "Отправьте промокод ответным сообщением (например, <code>YAR-PRO30</code>).\n"
+        "После активации тариф или баланс начислятся мгновенно."
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="❌ Отмена", callback_data="btn_cancel_fsm")]
+    ])
+    if isinstance(event, CallbackQuery):
+        await event.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+        await event.answer()
+    else:
+        await event.answer(text, reply_markup=kb, parse_mode="HTML")
+
+
+@router.message(PromoStates.waiting_for_code)
+async def process_promo_code(message: Message, state: FSMContext, storage: BotStorage):
+    raw_code = (message.text or "").strip().upper()
+    await state.clear()
+    if not raw_code or len(raw_code) > 24:
+        await message.answer("⚠️ Некорректный формат промокода.", reply_markup=get_main_menu_keyboard())
+        return
+    res = storage.redeem_promo(message.from_user.id, raw_code)
+    if res["ok"]:
+        await message.answer(
+            f"🎉 <b>Промокод активирован!</b>\n\n{escape(res['message'])}.",
+            reply_markup=get_main_menu_keyboard(),
+            parse_mode="HTML",
+        )
+    else:
+        await message.answer(
+            f"⚠️ {escape(res['error'])}.",
+            reply_markup=get_main_menu_keyboard(),
+            parse_mode="HTML",
+        )
+
+
+@router.callback_query(F.data == "btn_web_login")
+@router.message(Command("web"))
+async def cb_web_login(event: Message | CallbackQuery, storage: BotStorage):
+    user_id = event.from_user.id
+    username = event.from_user.username
+    chat = event.chat if isinstance(event, Message) else event.message.chat
+    if chat.type != "private":
+        await event.answer("Для получения личного кода откройте личный чат с ботом.")
+        return
+    code = storage.create_auth_code(user_id, username, event.from_user.first_name)
+    info = storage.get_user_info(user_id)
+    text = (
+        f"{greeting(event.from_user.first_name, datetime.now(MOSCOW_TIME).hour)}\n\n"
+        f"{account_dates(info)}\n\n"
+        f"Ваш код для входа на сайт YarScout · <code>{code}</code>\n"
+        "Вернитесь на сайт и введите эти шесть цифр. Код действует 10 минут."
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Открыть YarScout в Telegram", web_app=WebAppInfo(url=WEB_APP_URL))],
+        [InlineKeyboardButton(text="🔄 Обновить код", callback_data="btn_web_login")],
+        [InlineKeyboardButton(text="⬅️ Назад", callback_data="btn_main_menu")],
+    ])
+    if isinstance(event, CallbackQuery):
+        await event.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+        await event.answer()
+    else:
+        await event.answer(text, reply_markup=kb, parse_mode="HTML")
+
+
+@router.message(Command("notifytest"))
+async def notify_test(message: Message):
+    if message.chat.type == "private":
+        await message.answer(
+            "Проверка YarScout: Telegram доставил тестовое сообщение. "
+            "Работу поиска Avito можно проверить отдельно кнопкой «Проверить» рядом с радаром."
+        )
 
 
 @router.callback_query(F.data == "btn_about")
 async def cb_about(call: CallbackQuery):
     text = (
-        "ℹ️ <b>О сервисе «YarScout»:</b>\n\n"
-        "• <b>Скорость:</b> опрос выдачи каждые 3–10 секунд.\n"
-        "• <b>Фильтры:</b> отсечение минус-слов, коммерческих магазинов и поднятых (VAS) объявлений.\n"
-        "• <b>Черный список:</b> блокируйте спам-продавцов в 1 клик прямо под объявлением.\n"
-        "• <b>Поддержка команд:</b> добавляйте бота в свои закрытые группы перекупщиков."
+        "❓ <b>Как работает YarScout</b>\n\n"
+        "1️⃣ <b>Создайте радар</b> — на сайте через удобный конструктор или прямо здесь по ссылке Avito.\n"
+        "2️⃣ <b>Настройте фильтры</b> — исключите магазины, перекупов и минус-слова вроде «ремонт» или «копия».\n"
+        "3️⃣ <b>Получайте лоты первым</b> — бот проверяет выдачу в фоне и сразу шлёт карточку с ценой, фото и кнопкой перехода.\n\n"
+        "💡 <i>Совет: под любым пришедшим объявлением можно в 1 клик забанить продавца или поставить радар на паузу.</i>"
     )
     kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="⬅️ Назад", callback_data="btn_main_menu")]]
+        inline_keyboard=[
+            [InlineKeyboardButton(text="➕ Добавить первый поиск", callback_data="btn_add_search")],
+            [InlineKeyboardButton(text="⬅️ Назад", callback_data="btn_main_menu")]
+        ]
     )
     await call.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
     await call.answer()
@@ -121,11 +397,19 @@ async def show_my_searches(event: Message | CallbackQuery, storage: BotStorage):
     for t in tasks:
         status_emoji = "🟢" if t.get("is_active", True) else "⏸"
         status_text = "Активен" if t.get("is_active", True) else "На паузе"
-        text += f"{status_emoji} <b>{t.get('name', 'Без названия')}</b> (#{t['id']})\n"
+        text += f"{status_emoji} <b>{escape(t.get('name', 'Без названия'))}</b> (#{t['id']})\n"
         text += f"   Статус: {status_text}\n"
+        if t.get("is_active"):
+            note = {
+                "source_limited": "Avito временно ограничил запросы",
+                "source_error": "Не удалось получить выдачу Avito",
+                "telegram_error": "Ошибка доставки в Telegram · находка сохранена в ленте",
+                "ok": "Поисковая выдача получена",
+            }.get(t.get("scan_status"), "Ожидается первая проверка")
+            text += f"   Проверка: {note}\n"
         text += f"   Магазины: {'Исключены' if t.get('filter_shops') else 'Включены'}\n"
         if t.get("filter_words"):
-            text += f"   Минус-слова: {', '.join(t['filter_words'])}\n"
+            text += f"   Минус-слова: {escape(', '.join(t['filter_words']))}\n"
         text += "\n"
 
         # Кнопки управления для каждой задачи
@@ -148,25 +432,42 @@ async def show_my_searches(event: Message | CallbackQuery, storage: BotStorage):
         await event.answer(text, reply_markup=kb, parse_mode="HTML")
 
 
-@router.callback_query(F.data.startswith("toggle_task:"))
+@router.callback_query(F.data.regexp(r"^toggle_task:[1-9][0-9]{0,15}$"))
 async def cb_toggle_task(call: CallbackQuery, storage: BotStorage):
     task_id = int(call.data.split(":")[1])
-    task = storage.get_task(task_id)
+    task = storage.get_task(task_id, owner_id=call.from_user.id)
     if task:
         new_status = not task.get("is_active", True)
-        storage.set_task_status(task_id, new_status)
+        try:
+            storage.set_task_status(task_id, new_status, owner_id=call.from_user.id)
+        except RadarLimitReached as exc:
+            await call.answer(str(exc), show_alert=True)
+            return
         await call.answer(f"Поиск #{task_id}: {'запущен' if new_status else 'поставлен на паузу'}")
         await show_my_searches(call, storage)
     else:
         await call.answer("Поиск не найден", show_alert=True)
 
 
-@router.callback_query(F.data.startswith("delete_task:"))
+@router.callback_query(F.data.regexp(r"^delete_task:[1-9][0-9]{0,15}$"))
 async def cb_delete_task(call: CallbackQuery, storage: BotStorage):
     task_id = int(call.data.split(":")[1])
-    storage.delete_task(task_id)
+    if not storage.delete_task(task_id, owner_id=call.from_user.id):
+        await call.answer("Поиск не найден", show_alert=True)
+        return
     await call.answer(f"Поиск #{task_id} удален!")
     await show_my_searches(call, storage)
+
+
+@router.callback_query(F.data.regexp(r"^pause_task:[1-9][0-9]{0,15}$"))
+async def cb_pause_task(call: CallbackQuery, storage: BotStorage):
+    task_id = int(call.data.split(":")[1])
+    task = storage.get_task(task_id, owner_id=call.from_user.id)
+    if task:
+        storage.set_task_status(task_id, False, owner_id=call.from_user.id)
+        await call.answer(f"⏸ Радар «{task.get('name', task_id)}» поставлен на паузу", show_alert=True)
+    else:
+        await call.answer("Радар не найден", show_alert=True)
 
 
 # ==================== ЧЕРНЫЙ СПИСОК ПРОДАВЦОВ ====================
@@ -181,30 +482,55 @@ async def cb_block_seller(call: CallbackQuery, storage: BotStorage):
 @router.callback_query(F.data == "btn_blacklist")
 async def cb_blacklist(call: CallbackQuery, storage: BotStorage):
     blocked = storage.get_blocked_sellers(call.from_user.id)
+    buttons = []
     if not blocked:
         text = "🚫 <b>Черный список пуст.</b>\nВы можете банить продавцов кнопкой под любым пришедшим объявлением."
     else:
-        text = f"🚫 <b>Черный список продавцов ({len(blocked)}):</b>\n\n"
-        for s in blocked:
-            text += f"• ID продавца: <code>{s}</code>\n"
+        text = f"🚫 <b>Черный список продавцов ({len(blocked)}):</b>\nНажмите на продавца, чтобы разблокировать:"
+        for s in blocked[:10]:
+            buttons.append([InlineKeyboardButton(text=f"✅ Разблокировать {s}", callback_data=f"unblock_seller:{s}")])
+        buttons.append([InlineKeyboardButton(text="🗑 Очистить весь список", callback_data="clear_blacklist")])
 
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="⬅️ Назад", callback_data="btn_main_menu")]]
-    )
+    buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="btn_main_menu")])
+    kb = InlineKeyboardMarkup(inline_keyboard=buttons)
     await call.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
     await call.answer()
+
+
+@router.callback_query(F.data.startswith("unblock_seller:"))
+async def cb_unblock_seller(call: CallbackQuery, storage: BotStorage):
+    seller_id = call.data.split(":", 1)[1]
+    storage.unblock_seller(call.from_user.id, seller_id)
+    await call.answer(f"✅ Продавец {seller_id} разблокирован")
+    await cb_blacklist(call, storage)
+
+
+@router.callback_query(F.data == "clear_blacklist")
+async def cb_clear_blacklist(call: CallbackQuery, storage: BotStorage):
+    storage.clear_blacklist(call.from_user.id)
+    await call.answer("🗑 Черный список очищен")
+    await cb_blacklist(call, storage)
 
 
 # ==================== ДОБАВЛЕНИЕ ПОИСКА (FSM) ====================
 
 @router.callback_query(F.data == "btn_add_search")
-async def start_add_search(call: CallbackQuery, state: FSMContext):
+async def start_add_search(call: CallbackQuery, state: FSMContext, storage: BotStorage):
+    if not storage.can_add_radar(call.from_user.id):
+        plan = storage.get_user_plan(call.from_user.id)
+        if plan["status"] == "expired":
+            await call.answer(str(TrialExpired()), show_alert=True)
+            return
+        await call.answer(
+            f"Достигнут лимит ({plan['max_radars']}) для тарифа {plan['label']}. Удалите старый радар или обновите тариф.",
+            show_alert=True
+        )
+        return
     await state.set_state(AddSearchStates.waiting_for_url)
     text = (
-        "⚡️ <b>Шаг 1: Что будем отслеживать?</b>\n\n"
-        "Отправьте в чат:\n"
-        "• <b>Название / модель</b> (например: <code>iPhone 15 Pro</code> или <code>RTX 4070</code>) — бот сформирует радар сам!\n"
-        "• <b>Или ссылку с Авито</b>, если хотите использовать готовый поиск с сайта."
+        "<b>Что ищем?</b>\n\n"
+        "Отправьте название товара, например <code>iPhone 15 Pro</code>. "
+        "Можно также отправить готовую ссылку поиска с Avito."
     )
     kb = InlineKeyboardMarkup(
         inline_keyboard=[[InlineKeyboardButton(text="❌ Отмена", callback_data="btn_cancel_fsm")]]
@@ -214,15 +540,18 @@ async def start_add_search(call: CallbackQuery, state: FSMContext):
 
 
 @router.callback_query(F.data == "btn_cancel_fsm")
-async def cancel_fsm(call: CallbackQuery, state: FSMContext):
+async def cancel_fsm(call: CallbackQuery, state: FSMContext, storage: BotStorage):
     await state.clear()
-    await cb_main_menu(call)
+    await cb_main_menu(call, storage)
 
 
 @router.message(AddSearchStates.waiting_for_url)
 async def process_url(message: Message, state: FSMContext):
-    user_input = message.text.strip()
-    if "avito.ru" in user_input:
+    user_input = (message.text or "").strip()
+    if not user_input:
+        await message.answer("Отправьте поисковый запрос или HTTPS-ссылку на Avito.")
+        return
+    if valid_avito_url(user_input):
         await state.update_data(url=user_input)
         await state.set_state(AddSearchStates.waiting_for_name)
         await message.answer(
@@ -232,6 +561,9 @@ async def process_url(message: Message, state: FSMContext):
         )
     else:
         # Пользователь ввел модель или поисковый запрос текстом
+        if "://" in user_input or len(user_input) > 100:
+            await message.answer("Введите запрос до 100 символов или HTTPS-ссылку на Avito.")
+            return
         encoded = urllib.parse.quote_plus(user_input)
         url = f"https://www.avito.ru/rossiya?q={encoded}&s=104"
         await state.update_data(url=url, name=user_input)
@@ -240,8 +572,8 @@ async def process_url(message: Message, state: FSMContext):
             inline_keyboard=[[InlineKeyboardButton(text="⏩ Пропустить минус-слова", callback_data="skip_words")]]
         )
         await message.answer(
-            f"✅ <b>Запрос принят:</b> <code>{user_input}</code>\n"
-            "Радар автоматически настроен на мгновенный опрос свежих объявлений по России.\n\n"
+            f"✅ <b>Запрос принят:</b> <code>{escape(user_input)}</code>\n"
+            "Поиск будет идти по всей России.\n\n"
             "🚫 <b>Шаг 2 из 3: Введите минус-слова (через запятую)</b>\n"
             "<i>Например: копия, разбит, запчасти</i>\n\n"
             "Или нажмите кнопку «Пропустить»:",
@@ -252,7 +584,10 @@ async def process_url(message: Message, state: FSMContext):
 
 @router.message(AddSearchStates.waiting_for_name)
 async def process_name(message: Message, state: FSMContext):
-    name = message.text.strip()
+    name = (message.text or "").strip()
+    if not 1 <= len(name) <= 100:
+        await message.answer("Введите имя от 1 до 100 символов.")
+        return
     await state.update_data(name=name)
     await state.set_state(AddSearchStates.waiting_for_words)
 
@@ -278,8 +613,11 @@ async def skip_words_callback(call: CallbackQuery, state: FSMContext):
 
 @router.message(AddSearchStates.waiting_for_words)
 async def process_words(message: Message, state: FSMContext):
-    raw = message.text
+    raw = message.text or ""
     words = [w.strip() for w in raw.split(",") if w.strip()]
+    if len(words) > 30 or any(len(word) > 100 for word in words):
+        await message.answer("Допускается до 30 слов длиной до 100 символов.")
+        return
     await state.update_data(filter_words=words)
     await ask_shops_step(message, state, is_edit=False)
 
@@ -301,7 +639,7 @@ async def ask_shops_step(message: Message, state: FSMContext, is_edit: bool = Fa
         await message.answer(text, reply_markup=kb, parse_mode="HTML")
 
 
-@router.callback_query(AddSearchStates.waiting_for_shops)
+@router.callback_query(AddSearchStates.waiting_for_shops, F.data.in_({"shops_include", "shops_exclude"}))
 async def finish_add_search(call: CallbackQuery, state: FSMContext, storage: BotStorage):
     filter_shops = (call.data == "shops_exclude")
     data = await state.get_data()
@@ -310,22 +648,27 @@ async def finish_add_search(call: CallbackQuery, state: FSMContext, storage: Bot
     user_id = call.from_user.id
     chat_id = call.message.chat.id
 
-    task_id = storage.add_task(
-        user_id=user_id,
-        chat_id=chat_id,
-        name=data.get("name", "Поиск"),
-        url=data["url"],
-        filter_shops=filter_shops,
-        filter_words=data.get("filter_words", []),
-        filter_mode="exclude",
-        ignore_vas=True
-    )
+    try:
+        task_id = storage.add_task(
+            user_id=user_id,
+            chat_id=chat_id,
+            name=data.get("name", "Поиск"),
+            url=data["url"],
+            filter_shops=filter_shops,
+            filter_words=data.get("filter_words", []),
+            filter_mode="exclude",
+            ignore_vas=True
+        )
+    except RadarLimitReached as exc:
+        await call.message.edit_text(str(exc), reply_markup=get_main_menu_keyboard())
+        await call.answer(str(exc), show_alert=True)
+        return
 
     text = (
         f"🎉 <b>Поиск успешно сохранен и запущен!</b>\n\n"
-        f"📌 <b>Название:</b> {data.get('name')}\n"
+        f"📌 <b>Название:</b> {escape(data.get('name', ''))}\n"
         f"🏪 <b>Магазины:</b> {'Отсекаются (только частники)' if filter_shops else 'Включены'}\n"
-        f"🚫 <b>Минус-слова:</b> {', '.join(data.get('filter_words', [])) or 'Нет'}\n\n"
+        f"🚫 <b>Минус-слова:</b> {escape(', '.join(data.get('filter_words', []))) or 'Нет'}\n\n"
         f"⚡ <i>Как только на Авито появится свежий лот, вы мгновенно получите карточку с фото и кнопками прямо сюда!</i>"
     )
     kb = InlineKeyboardMarkup(

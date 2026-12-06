@@ -1,0 +1,66 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: yarscout
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a database owner password}
+      YARSCOUT_DB_PASSWORD: ${YARSCOUT_DB_PASSWORD:?Set a separate URL-safe application password}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./bot/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./deploy/init-db.sh:/docker-entrypoint-initdb.d/20-login.sh:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$${YARSCOUT_DB_PASSWORD}" psql -h 127.0.0.1 -U yarscout_app -d yarscout
+          -v ON_ERROR_STOP=1 -c 'SET ROLE yarscout_service' -c 'SELECT 1 FROM yarscout.records LIMIT 0' >/dev/null
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [database]
+  yarscout:
+    build: .
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:mode=1777"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WEBAPP_HOST: 0.0.0.0
+      FORCE_HTTPS: "1"
+      TRUSTED_PROXY_IP: 172.30.94.2
+      DATABASE_URL: postgresql://yarscout_app:${YARSCOUT_DB_PASSWORD}@db/yarscout
+      STORAGE_ENCRYPTION_KEY: ${STORAGE_ENCRYPTION_KEY:?Set a Fernet encryption key}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Set admin hash}
+      WEB_APP_URL: https://${PUBLIC_DOMAIN:?Set a public domain}
+      BOT_TOKEN: ${BOT_TOKEN:-}
+      POLL_INTERVAL: ${POLL_INTERVAL:-15}
+    networks: [edge, database]
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?Set a public domain}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    networks:
+      edge:
+        ipv4_address: 172.30.94.2
+volumes:
+  dbdata:
+  caddydata:
+networks:
+  database:
+    internal: true
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.94.0/24
+          ip_range: 172.30.94.128/25

@@ -1,89 +1,78 @@
-"""
-Главный входной файл Telegram-бота RapiraParser.
-Запускает бота (Aiogram 3) и фоновый воркер сбора объявлений.
-"""
+"""Start the YarScout web API, optionally alongside Telegram monitoring."""
+import argparse
 import asyncio
 import logging
-import sys
-import os
+from pathlib import Path
 
-# Добавляем корневую директорию проекта в sys.path
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from aiohttp import web
 
-from aiogram import Bot, Dispatcher
-from aiogram.fsm.storage.memory import MemoryStorage
-
-from bot.config import BOT_TOKEN, DB_FILE, POLL_INTERVAL
+from bot import config
+from bot.api import create_api_app
 from bot.storage import BotStorage
-from bot.handlers import router
-from bot.worker import BotWorker
-from core import RapiraBrain, ProxyManager
+from core import ProxyManager, RapiraBrain
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-    datefmt="%H:%M:%S"
-)
-logger = logging.getLogger("RapiraBot")
+logger = logging.getLogger("YarScout")
 
 
-async def main():
-    if not BOT_TOKEN or BOT_TOKEN == "YOUR_TELEGRAM_BOT_TOKEN_HERE":
-        print("\n" + "=" * 60)
-        print("❌ ОШИБКА: Telegram Bot Token не настроен!")
-        print("=" * 60)
-        print("1. Получите токен у официального бота Telegram: @BotFather")
-        print("2. Откройте файл .env в папке rapira_engine")
-        print("3. Вставьте ваш токен в строку:")
-        print("   BOT_TOKEN=1234567890:ABCdefGHIjklMNOpqrsTUVwxyz")
-        print("=" * 60 + "\n")
-        return
-
-    # 1. Инициализация хранилища
-    storage = BotStorage(DB_FILE)
-    logger.info(f"Хранилище данных загружено: {DB_FILE}")
-
-    # 2. Инициализация прокси и ядра
-    proxy_manager = ProxyManager()
-    proxies_file = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "proxies.txt")
-    if os.path.exists(proxies_file):
-        with open(proxies_file, "r", encoding="utf-8") as f:
-            for line in f:
-                p = line.strip()
-                if p and not p.startswith("#"):
-                    proxy_manager.add_proxy(p)
-    logger.info(f"Загружено {proxy_manager.total_count} прокси.")
-
-    brain = RapiraBrain(proxy_manager=proxy_manager)
-
-    # 3. Инициализация бота и диспетчера
-    bot = Bot(token=BOT_TOKEN)
-    dp = Dispatcher(storage=MemoryStorage())
-
-    # Передаем хранилище в хендлеры
-    dp["storage"] = storage
-
-    # Регистрация маршрутов
-    dp.include_router(router)
-
-    # 4. Запуск фонового воркера мониторинга
-    worker = BotWorker(bot=bot, storage=storage, brain=brain)
-    worker_task = asyncio.create_task(worker.run_worker(interval=POLL_INTERVAL))
-
-    logger.info("⚔️ Бот «РапираПарсер» успешно запущен и готов к работе!")
-
-    try:
-        # Удаляем вебхуки и запускаем polling
-        await bot.delete_webhook(drop_pending_updates=True)
-        await dp.start_polling(bot)
-    finally:
-        worker.stop()
-        worker_task.cancel()
-        await bot.session.close()
+def make_app(storage, brain, proxy_manager, bot_username=""):
+    return create_api_app(
+        storage=storage,
+        bot_token=config.BOT_TOKEN,
+        proxies_count=proxy_manager.total_count,
+        brain=brain,
+        bot_username=bot_username,
+        poll_interval=config.POLL_INTERVAL,
+        admin_password_hash=config.ADMIN_PASSWORD_HASH,
+        force_https=config.FORCE_HTTPS,
+        trusted_proxy_ip=config.TRUSTED_PROXY_IP,
+    )
 
 
 if __name__ == "__main__":
-    try:
-        asyncio.run(main())
-    except (KeyboardInterrupt, SystemExit):
-        logger.info("Работа бота завершена.")
+    logging.basicConfig(level=logging.INFO)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--web-only", action="store_true", help="Запустить сайт без polling Telegram")
+    args = parser.parse_args()
+    storage = BotStorage(config.DB_FILE)
+    proxies = Path(__file__).resolve().parents[1] / "proxies.txt"
+    proxy_manager = ProxyManager()
+    if proxies.is_file():
+        for line in proxies.read_text().splitlines():
+            if line.strip() and not line.lstrip().startswith("#"):
+                proxy_manager.add_proxy(line)
+    brain = RapiraBrain(proxy_manager=proxy_manager)
+
+    if args.web_only or not config.BOT_TOKEN:
+        web.run_app(make_app(storage, brain, proxy_manager), host=config.WEBAPP_HOST,
+                    port=config.WEBAPP_PORT, access_log=None)
+    else:
+        from aiogram import Bot, Dispatcher
+        from aiogram.fsm.storage.memory import MemoryStorage
+        from bot.handlers import router
+        from bot.worker import BotWorker
+
+        async def run():
+            async with Bot(token=config.BOT_TOKEN).context() as bot:
+                me = await bot.get_me()
+                app = make_app(storage, brain, proxy_manager, me.username or "")
+                runner = web.AppRunner(app, access_log=None)
+                await runner.setup()
+                try:
+                    await web.TCPSite(runner, config.WEBAPP_HOST, config.WEBAPP_PORT).start()
+                    dispatcher = Dispatcher(storage=MemoryStorage())
+                    dispatcher["storage"] = storage
+                    dispatcher.include_router(router)
+                    worker = BotWorker(bot=bot, storage=storage, brain=brain)
+                    task = asyncio.create_task(worker.run_worker(interval=config.POLL_INTERVAL,
+                                                                 task_delay=config.TASK_DELAY))
+                    try:
+                        await bot.delete_webhook()
+                        await dispatcher.start_polling(bot, close_bot_session=False)
+                    finally:
+                        worker.stop()
+                        task.cancel()
+                        await asyncio.gather(task, return_exceptions=True)
+                finally:
+                    await runner.cleanup()
+
+        asyncio.run(run())

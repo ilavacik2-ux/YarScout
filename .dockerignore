@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+proxies.txt
+bot/storage.json*
+.venv
+**/__pycache__
+*.log
+.DS_Store

@@ -35,11 +35,7 @@ class RapiraBrain:
         """
         logger.info(f"Запуск проверки задачи #{task.id} [{task.name}]")
 
-        try:
-            raw_items = self.parser.parse_url(task.url)
-        except Exception as e:
-            logger.error(f"Ошибка при сборе данных для задачи #{task.id}: {e}")
-            return []
+        raw_items = self.parser.parse_url(task.url)
 
         alerts: List[Dict[str, Any]] = []
 

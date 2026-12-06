@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
+set -eu
 cd "$(dirname "$0")"
-echo "⚡ Запуск YarScout WebApp на http://localhost:5055..."
-python3 -m http.server 5055 --directory webapp
+exec "${YARSCOUT_PYTHON:-./.venv/bin/python}" -m bot.main --web-only

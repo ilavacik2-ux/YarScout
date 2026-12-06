@@ -366,7 +366,7 @@
     </div>
 
     <!-- ВАРИАНТ 1: AERO BLADE WINGS 3D -->
-    <div class="concept-card selected" id="card-1" onclick="selectConcept(1)">
+    <div class="concept-card selected" id="card-1">
       <div class="concept-badge" style="background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.35); color: #FFFFFF;"><span>01</span> · AERO BLADE WINGS 3D (МЕНЬШЕ ИИ, БОЛЬШЕ АВТОСПОРТА)</div>
       <div class="concept-stage" style="background: #030305; padding: 12px; border-radius: 14px;">
         <img src="/assets/aero_blades.jpg" alt="Aero Blade Wings 3D" style="width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); display: block; box-shadow: 0 10px 30px rgba(0,0,0,0.85);">
@@ -381,7 +381,7 @@
     </div>
 
     <!-- ВАРИАНТ 2: STEALTH SHIELD WINGS 3D -->
-    <div class="concept-card" id="card-2" onclick="selectConcept(2)">
+    <div class="concept-card" id="card-2">
       <div class="concept-badge" style="background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); color: #FFFFFF;"><span>02</span> · STEALTH SHIELD WINGS 3D</div>
       <div class="concept-stage" style="background: #030305; padding: 12px; border-radius: 14px;">
         <img src="/assets/stealth_wings.jpg" alt="Stealth Shield Wings 3D" style="width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); display: block; box-shadow: 0 10px 30px rgba(0,0,0,0.85);">
@@ -396,7 +396,7 @@
     </div>
 
     <!-- ВАРИАНТ 3: APEX TITANIUM MONOGRAM 3D -->
-    <div class="concept-card" id="card-3" onclick="selectConcept(3)">
+    <div class="concept-card" id="card-3">
       <div class="concept-badge" style="background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.3); color: #FFFFFF;"><span>03</span> · APEX TITANIUM MONOGRAM 3D</div>
       <div class="concept-stage" style="background: #030305; padding: 12px; border-radius: 14px;">
         <img src="/assets/apex_titanium.jpg" alt="Apex Titanium Monogram 3D" style="width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); display: block; box-shadow: 0 10px 30px rgba(0,0,0,0.85);">
@@ -411,7 +411,7 @@
     </div>
 
     <!-- ВАРИАНТ 4: HYPERCAR RUBY JEWEL 3D -->
-    <div class="concept-card" id="card-4" onclick="selectConcept(4)">
+    <div class="concept-card" id="card-4">
       <div class="concept-badge" style="background: rgba(220, 38, 38, 0.25); border-color: rgba(220, 38, 38, 0.5); color: #FCA5A5;"><span>04</span> · HYPERCAR RUBY JEWEL 3D (GUSTAVO)</div>
       <div class="concept-stage" style="background: #030305; padding: 12px; border-radius: 14px;">
         <img src="/assets/ruby_jewel.jpg" alt="Hypercar Ruby Jewel 3D" style="width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); display: block; box-shadow: 0 10px 30px rgba(0,0,0,0.85);">
@@ -431,42 +431,10 @@
         <div style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">ВЫБРАННЫЙ СТИЛЬ:</div>
         <div id="selectedTitle" style="font-weight: 800; font-size: 14px; color: #FFFFFF;">01 · Aero Blade Wings 3D</div>
       </div>
-      <button class="apply-btn" onclick="applyChoice()">ПРИМЕНИТЬ В БОТА</button>
+      <button class="apply-btn" id="applyChoice">ПРИМЕНИТЬ В БОТА</button>
     </div>
   </div>
 
-  <script>
-    let activeConcept = 1;
-    const names = {
-      1: "01 · Aero Blade Wings 3D",
-      2: "02 · Stealth Shield Wings 3D",
-      3: "03 · Apex Titanium Monogram 3D",
-      4: "04 · Hypercar Ruby Jewel 3D"
-    };
-
-    function selectConcept(id) {
-      activeConcept = id;
-      document.querySelectorAll('.concept-card').forEach((c, idx) => {
-        if (idx + 1 === id) {
-          c.classList.add('selected');
-          c.querySelector('.select-btn').innerText = 'ВЫБРАН';
-        } else {
-          c.classList.remove('selected');
-          c.querySelector('.select-btn').innerText = 'ВЫБРАТЬ';
-        }
-      });
-      document.getElementById('selectedTitle').innerText = names[id];
-      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback) {
-        window.Telegram.WebApp.HapticFeedback.impactOccurred('medium');
-      }
-    }
-
-    function applyChoice() {
-      // Сохраняем в localStorage и перенаправляем на главную
-      localStorage.setItem('yarscout_preferred_logo', activeConcept);
-      alert('Выбран концепт ' + activeConcept + '! Сейчас обновим заставку и сайт.');
-      window.location.href = '/index.html?logo=' + activeConcept;
-    }
-  </script>
+  <script src="/logo-preview.js"></script>
 </body>
 </html>

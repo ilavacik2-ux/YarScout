@@ -58,7 +58,7 @@ class ProxyManager:
             ban_time = self.cooldown_seconds * 2  # Удвоенный кулдаун для блокировок WAF
 
         self._penalized[proxy] = time.time() + ban_time
-        logger.warning(f"Прокси {proxy} оштрафован на {ban_time}с. Код: {status_code}. Ошибка: {error}")
+        logger.warning("Прокси временно отключён на %s с, статус %s", ban_time, status_code)
 
     def report_success(self, proxy: Optional[str]) -> None:
         """Снимает штраф при успешном ответе."""

@@ -1,4591 +1,630 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>YarScout — Unified Chrome Arcs</title>
-  
-  <!-- Telegram WebApp SDK -->
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
-  <!-- Google Fonts: Unbounded (стиль ONDER) + Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@500;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-
-  <style>
-    :root {
-      --bg: #000000;
-      --surface: rgba(14, 14, 18, 0.68);
-      --surface-elevated: rgba(22, 22, 28, 0.85);
-      --border: rgba(255, 255, 255, 0.10);
-      --border-strong: rgba(255, 255, 255, 0.22);
-      --text: #F3F3F5;
-      --text-muted: #9494A0;
-      --accent: #FFFFFF;
-      --dot-color: rgba(255, 255, 255, 0.05);
-      --emerald: #10B981;
-      --font-display: 'Unbounded', sans-serif;
-      --font-body: 'Inter', -apple-system, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
-    input, textarea {
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    body {
-      background-color: var(--bg);
-      color: var(--text);
-      font-family: var(--font-body);
-      min-height: 100vh;
-      overflow-x: hidden;
-      position: relative;
-      padding-bottom: 90px;
-    }
-
-    /* 1. ПОЛНОЭКРАННЫЙ ЦЕЛЬНЫЙ ХРОМ CHROME ARCS (ГЛУБОКИЙ ОБСИДИАН) */
-    #chromeArcsCanvasGlobal {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      display: block;
-      z-index: 0;
-      pointer-events: none;
-      opacity: 0.84;
-      filter: contrast(0.96) brightness(0.88);
-      transition: opacity 0.5s ease;
-    }
-
-    /* Мягкая затемняющая вуаль (глубокий обсидиан), чтобы хром не слепил и не отвлекал */
-    .ambient-backdrop-veil {
-      position: fixed;
-      inset: 0;
-      background: radial-gradient(circle at 50% 35%, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0.58) 65%, rgba(0, 0, 0, 0.86) 100%);
-      pointer-events: none;
-      z-index: 1;
-    }
-
-    /* 2. Наложение точечной цифровой сетки (Miracle dot-matrix) поверх хрома */
-    .dot-matrix-bg {
-      position: fixed;
-      inset: 0;
-      background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
-      background-size: 14px 14px;
-      pointer-events: none;
-      z-index: 2;
-    }
-
-    /* Верхняя плавающая шапка */
-    .app-header {
-      position: relative;
-      z-index: 10;
-      padding: 24px 20px 14px;
-      max-width: 620px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .brand-title {
-      font-family: var(--font-display);
-      font-size: 26px;
-      font-weight: 900;
-      letter-spacing: -0.04em;
-      text-transform: uppercase;
-      line-height: 1.1;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-shadow: 0 4px 20px rgba(0,0,0,0.9);
-    }
-
-    /* Геометрический бейдж со скошенным углом (Shadow Studio) */
-    .cut-badge {
-      font-family: var(--font-display);
-      font-size: 10px;
-      font-weight: 700;
-      text-transform: uppercase;
-      padding: 4px 10px;
-      background: #FFFFFF;
-      color: #000000;
-      clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
-      letter-spacing: 0.05em;
-    }
-
-    .radar-pulse-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--emerald);
-      background: rgba(16, 185, 129, 0.12);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      padding: 4px 10px;
-      border-radius: 6px;
-      width: fit-content;
-    }
-
-    .pulse-dot {
-      width: 6px;
-      height: 6px;
-      background: var(--emerald);
-      border-radius: 50%;
-      box-shadow: 0 0 8px var(--emerald);
-      animation: pulseAnim 1.8s infinite ease-in-out;
-    }
-
-    @keyframes pulseAnim {
-      0%, 100% { opacity: 0.4; transform: scale(0.9); }
-      50% { opacity: 1; transform: scale(1.3); }
-    }
-
-    /* Контейнер контента */
-    .app-content {
-      position: relative;
-      z-index: 10;
-      padding: 10px 20px;
-      max-width: 620px;
-      width: 100%;
-      margin: 0 auto;
-    }
-
-    .section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      margin-top: 8px;
-    }
-
-    .section-title {
-      font-family: var(--font-display);
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-
-    .counter-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      background: rgba(22, 22, 28, 0.8);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--border);
-      padding: 2px 8px;
-      border-radius: 12px;
-    }
-
-    /* Стеклянные карточки задач над цельным хромом */
-    .task-card {
-      background: var(--surface);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 12px;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-    }
-
-    .task-card::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 3px;
-      height: 100%;
-      background: var(--text-muted);
-      transition: background 0.2s;
-    }
-
-    .task-card.active::before {
-      background: #FFFFFF;
-      box-shadow: 0 0 12px rgba(255, 255, 255, 0.7);
-    }
-
-    .task-card:active {
-      transform: scale(0.985);
-      border-color: var(--border-strong);
-    }
-
-    .task-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 10px;
-    }
-
-    .task-name {
-      font-family: var(--font-display);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text);
-      line-height: 1.25;
-      max-width: 80%;
-    }
-
-    /* Тумблер Toggle Switch */
-    .toggle-switch {
-      position: relative;
-      width: 44px;
-      height: 24px;
-      background: rgba(32, 32, 38, 0.8);
-      border-radius: 12px;
-      cursor: pointer;
-      transition: background 0.25s;
-      flex-shrink: 0;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .toggle-switch.on {
-      background: #FFFFFF;
-    }
-
-    .toggle-handle {
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 18px;
-      height: 18px;
-      background: #FFFFFF;
-      border-radius: 50%;
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background 0.25s;
-    }
-
-    .toggle-switch.on .toggle-handle {
-      transform: translateX(20px);
-      background: #000000;
-    }
-
-    /* Чипсы фильтров */
-    .task-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-
-    .chip {
-      font-size: 11px;
-      font-weight: 500;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.05);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #D0D0DA;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .chip.highlight {
-      background: rgba(255, 255, 255, 0.12);
-      color: #FFFFFF;
-      border-color: rgba(255, 255, 255, 0.25);
-    }
-
-    .task-bottom {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-muted);
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      padding-top: 10px;
-    }
-
-    /* Главная кнопка действия (Shadow Studio cut corner) */
-    .btn-primary {
-      width: 100%;
-      height: 52px;
-      background: #FFFFFF;
-      color: #000000;
-      border: none;
-      font-family: var(--font-display);
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      cursor: pointer;
-      margin-top: 6px;
-      margin-bottom: 22px;
-      transition: opacity 0.2s, transform 0.1s;
-      box-shadow: 0 4px 28px rgba(255, 255, 255, 0.2);
-    }
-
-    .btn-primary:active {
-      transform: scale(0.98);
-      opacity: 0.9;
-    }
-
-    /* Карточка лота в ленте */
-    .lot-card {
-      background: var(--surface);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 12px;
-      margin-bottom: 12px;
-      display: flex;
-      gap: 12px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-    }
-
-    .lot-photo {
-      width: 88px;
-      height: 88px;
-      border-radius: 10px;
-      object-fit: cover;
-      background: #202026;
-      flex-shrink: 0;
-      border: 1px solid var(--border);
-    }
-
-    .lot-info {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
-    }
-
-    .lot-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      line-height: 1.3;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .lot-price {
-      font-family: var(--font-display);
-      font-size: 15px;
-      font-weight: 800;
-      color: #FFFFFF;
-      margin-top: 4px;
-    }
-
-    .lot-meta {
-      font-size: 11px;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 6px;
-    }
-
-    /* Стеклянная нижняя навигация над цельным хромом */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 72px;
-      background: rgba(6, 6, 10, 0.55);
-      backdrop-filter: blur(30px);
-      -webkit-backdrop-filter: blur(30px);
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      z-index: 100;
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      color: var(--text-muted);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: color 0.2s, transform 0.15s;
-    }
-
-    .nav-item:active {
-      transform: scale(0.92);
-    }
-
-    .nav-item.active {
-      color: #FFFFFF;
-      text-shadow: 0 0 12px rgba(255, 255, 255, 0.7);
-    }
-
-    .nav-icon {
-      font-size: 20px;
-    }
-
-    /* Модальное окно */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(12px);
-      z-index: 200;
-      display: none;
-      align-items: flex-end;
-    }
-
-    .modal-overlay.open {
-      display: flex;
-    }
-
-    .modal-sheet {
-      width: 100%;
-      background: rgba(17, 17, 24, 0.95);
-      backdrop-filter: blur(24px);
-      border-top: 1px solid var(--border-strong);
-      border-radius: 20px 20px 0 0;
-      padding: 24px 20px 36px;
-      max-height: 85vh;
-      overflow-y: auto;
-      animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      width: 100%;
-      max-width: 520px;
-      margin: 0 auto;
-    }
-
-    @keyframes slideUp {
-      from { transform: translateY(100%); }
-      to { transform: translateY(0); }
-    }
-
-    .input-label {
-      font-family: var(--font-display);
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      display: block;
-    }
-
-    .input-field {
-      width: 100%;
-      height: 48px;
-      background: rgba(25, 25, 32, 0.85);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0 14px;
-      color: #FFFFFF;
-      font-family: var(--font-body);
-      font-size: 14px;
-      outline: none;
-      margin-bottom: 16px;
-      transition: border-color 0.2s;
-    }
-
-    .input-field:focus {
-      border-color: #FFFFFF;
-    }
-
-    /* Вкладки переключения внутри модального окна */
-    .modal-tab-nav {
-      display: flex;
-      gap: 6px;
-      background: rgba(10, 10, 14, 0.8);
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      margin-bottom: 18px;
-    }
-
-    .modal-tab-btn {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-family: var(--font-display);
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      padding: 10px 8px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .modal-tab-btn.active {
-      background: #FFFFFF;
-      color: #000000;
-      box-shadow: 0 4px 14px rgba(255, 255, 255, 0.2);
-    }
-
-    /* Чипсы быстрого выбора в модале */
-    .modal-chips-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 14px;
-    }
-
-    .modal-chip-btn {
-      font-size: 12px;
-      font-weight: 500;
-      padding: 6px 12px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
-      color: #E2E2E8;
-      cursor: pointer;
-      transition: all 0.18s ease;
-      user-select: none;
-    }
-
-    .modal-chip-btn:hover {
-      border-color: var(--border-strong);
-      color: #FFFFFF;
-    }
-
-    .modal-chip-btn:active {
-      transform: scale(0.96);
-    }
-
-    .modal-chip-btn.selected {
-      background: rgba(255, 255, 255, 0.18);
-      border-color: #FFFFFF;
-      color: #FFFFFF;
-      font-weight: 600;
-      box-shadow: 0 0 10px rgba(255, 255, 255, 0.15);
-    }
-
-    /* Минус-слова чипсы (красно-черные) */
-    .modal-minus-chip {
-      font-size: 11px;
-      padding: 5px 10px;
-      border-radius: 6px;
-      background: rgba(239, 68, 68, 0.08);
-      border: 1px solid rgba(239, 68, 68, 0.25);
-      color: #F87171;
-      cursor: pointer;
-      transition: all 0.18s ease;
-      user-select: none;
-    }
-
-    .modal-minus-chip:hover {
-      border-color: rgba(239, 68, 68, 0.5);
-    }
-
-    .modal-minus-chip.active {
-      background: rgba(239, 68, 68, 0.25);
-      border-color: #EF4444;
-      color: #FFFFFF;
-      font-weight: 600;
-    }
-
-    /* Ценовой диапазон */
-    .price-range-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .price-range-grid .input-field {
-      margin-bottom: 0;
-    }
-
-    /* Готовые пресеты на главном экране */
-    .presets-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-      margin-top: 10px;
-      margin-bottom: 24px;
-    }
-
-    @media (min-width: 640px) {
-      .presets-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
-    .preset-card {
-      background: var(--surface);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-      transition: all 0.2s ease;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .preset-card:hover {
-      border-color: var(--border-strong);
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
-    }
-
-    .preset-top {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-    }
-
-    .preset-icon {
-      font-size: 22px;
-      width: 40px;
-      height: 40px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .preset-info {
-      flex: 1;
-    }
-
-    .preset-title {
-      font-family: var(--font-display);
-      font-size: 13px;
-      font-weight: 700;
-      color: #FFFFFF;
-      line-height: 1.25;
-      margin-bottom: 4px;
-    }
-
-    .preset-desc {
-      font-size: 11px;
-      color: var(--text-muted);
-      line-height: 1.4;
-    }
-
-    .preset-action-btn {
-      width: 100%;
-      padding: 9px 12px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: #FFFFFF;
-      font-family: var(--font-display);
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      cursor: pointer;
-      transition: all 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .preset-action-btn:hover {
-      background: #FFFFFF;
-      color: #000000;
-      box-shadow: 0 4px 14px rgba(255, 255, 255, 0.25);
-    }
-
-    .preset-action-btn:active {
-      transform: scale(0.98);
-    }
-
-    /* Кнопка удаления задачи */
-    .task-delete-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 16px;
-      cursor: pointer;
-      padding: 4px;
-      border-radius: 6px;
-      transition: color 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-    }
-
-    .task-delete-btn:hover {
-      color: #EF4444;
-    }
-
-    .view-tab {
-      display: none;
-    }
-
-    .view-tab.active {
-      display: block;
-    }
-
-    /* Всплывающий кибер-тост */
-    .hud-toast {
-      position: fixed;
-      top: 24px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-100px);
-      background: rgba(14, 14, 20, 0.94);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid var(--border-strong);
-      padding: 12px 20px;
-      border-radius: 12px;
-      font-family: var(--font-body);
-      font-size: 13px;
-      font-weight: 600;
-      color: #FFFFFF;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      z-index: 9999;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
-      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s;
-      opacity: 0;
-      pointer-events: none;
-      max-width: 90vw;
-      text-align: center;
-    }
-
-    .hud-toast.show {
-      transform: translateX(-50%) translateY(0);
-      opacity: 1;
-    }
-
-    .hud-toast.success {
-      border-color: rgba(16, 185, 129, 0.6);
-      box-shadow: 0 12px 40px rgba(16, 185, 129, 0.2);
-    }
-
-    .hud-toast.warning {
-      border-color: rgba(245, 158, 11, 0.6);
-      box-shadow: 0 12px 40px rgba(245, 158, 11, 0.2);
-    }
-
-    /* ================================================= */
-    /* АДАПТИВНЫЙ РЕСПОНСИВ И ТАКТИЧЕСКИЙ КИБЕР-HUD (ПРОФИЛЬ) */
-    /* ================================================= */
-    @media (min-width: 768px) {
-      body {
-        padding-bottom: 110px;
-      }
-      .app-content {
-        max-width: 1160px;
-        padding: 20px 32px;
-      }
-      .app-header {
-        max-width: 1160px;
-        padding: 28px 32px 14px;
-      }
-      #tab-searches, #tab-feed {
-        max-width: 760px;
-        margin: 0 auto;
-      }
-      #tab-subscription .sub-cards-stack {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 18px;
-        align-items: stretch;
-      }
-      #tab-subscription .sub-checkout-wrap {
-        max-width: 680px;
-        margin: 22px auto 0;
-      }
-      .profile-hud-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 20px;
-        align-items: start;
-      }
-      .task-card, .identity-card {
-        padding: 22px 24px;
-      }
-      .kpi-value {
-        font-size: 26px;
-      }
-      .kpi-card {
-        padding: 16px 18px;
-      }
-      .bottom-nav {
-        max-width: 620px;
-        left: 50%;
-        transform: translateX(-50%);
-        bottom: 18px;
-        border-radius: 20px;
-        border: 1px solid rgba(255, 255, 255, 0.16);
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-        height: 66px;
-      }
-    }
-
-    @media (min-width: 1080px) {
-      .app-content {
-        max-width: 1360px;
-        padding: 28px 40px;
-      }
-      .app-header {
-        max-width: 1360px;
-        padding: 34px 40px 18px;
-      }
-      .brand-title {
-        font-size: 32px;
-      }
-      .section-title {
-        font-size: 14.5px;
-        letter-spacing: 0.08em;
-      }
-      #tab-searches, #tab-feed {
-        max-width: 880px;
-        margin: 0 auto;
-      }
-      .profile-hud-grid {
-        gap: 24px;
-      }
-      .task-card, .identity-card {
-        padding: 26px 28px;
-        border-radius: 20px;
-        margin-bottom: 16px;
-      }
-      .user-avatar {
-        width: 60px;
-        height: 60px;
-        font-size: 26px;
-        border-radius: 18px;
-      }
-      .user-name {
-        font-size: 19px;
-      }
-      .user-meta-id {
-        font-size: 13px;
-      }
-      .status-badge {
-        font-size: 11.5px;
-        padding: 6px 12px;
-      }
-      .kpi-grid {
-        gap: 14px;
-        margin-bottom: 16px;
-      }
-      .kpi-card {
-        padding: 20px 22px;
-        border-radius: 18px;
-      }
-      .kpi-title {
-        font-size: 11px;
-      }
-      .kpi-value {
-        font-size: 32px;
-      }
-      .kpi-subtext {
-        font-size: 12px;
-      }
-      .setting-item-row {
-        padding: 14px 0;
-      }
-      .setting-title {
-        font-size: 14.5px;
-      }
-      .setting-desc {
-        font-size: 12px;
-      }
-      .btn-secondary, .btn-primary {
-        height: 48px;
-        font-size: 12px;
-        border-radius: 12px;
-      }
-      .sub-plan-card {
-        padding: 24px 26px;
-        border-radius: 20px;
-      }
-      .sub-plan-name {
-        font-size: 18px;
-      }
-      .sub-plan-price {
-        font-size: 24px;
-      }
-      .sub-feature-item {
-        font-size: 13px;
-        gap: 10px;
-      }
-    }
-
-    @media (min-width: 1440px) {
-      .app-content {
-        max-width: 1540px;
-        padding: 32px 48px;
-      }
-      .app-header {
-        max-width: 1540px;
-        padding: 40px 48px 22px;
-      }
-      .brand-title {
-        font-size: 36px;
-      }
-      #tab-searches, #tab-feed {
-        max-width: 980px;
-        margin: 0 auto;
-      }
-      .profile-hud-grid {
-        gap: 28px;
-      }
-      .task-card, .identity-card {
-        padding: 30px 32px;
-        border-radius: 22px;
-        margin-bottom: 20px;
-      }
-      .kpi-grid {
-        gap: 16px;
-        margin-bottom: 20px;
-      }
-      .kpi-card {
-        padding: 24px 26px;
-        border-radius: 20px;
-      }
-      .kpi-value {
-        font-size: 38px;
-      }
-      .kpi-title {
-        font-size: 12px;
-      }
-      .user-avatar {
-        width: 66px;
-        height: 66px;
-        font-size: 30px;
-        border-radius: 20px;
-      }
-      .user-name {
-        font-size: 22px;
-      }
-      .user-meta-id {
-        font-size: 14px;
-      }
-      .status-badge {
-        font-size: 12.5px;
-        padding: 7px 14px;
-      }
-      .setting-item-row {
-        padding: 16px 0;
-      }
-      .setting-title {
-        font-size: 15.5px;
-      }
-      .setting-desc {
-        font-size: 13px;
-      }
-      .btn-secondary, .btn-primary {
-        height: 52px;
-        font-size: 13px;
-        border-radius: 14px;
-      }
-      .sub-plan-card {
-        padding: 28px 30px;
-      }
-      .sub-plan-name {
-        font-size: 20px;
-      }
-      .sub-plan-price {
-        font-size: 26px;
-      }
-      .sub-feature-item {
-        font-size: 13.5px;
-      }
-    }
-
-    @media (max-width: 767px) {
-      .profile-hud-grid {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
-    }
-
-    .hud-col {
-      min-width: 0;
-    }
-
-    .blacklist-info {
-      min-width: 0;
-    }
-
-    /* KPI Сетка и Карточки */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .kpi-card {
-      background: rgba(18, 18, 24, 0.7);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .kpi-card:hover {
-      border-color: var(--border-strong);
-      transform: translateY(-2px);
-    }
-
-    .kpi-title {
-      font-family: var(--font-display);
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .kpi-value {
-      font-family: var(--font-mono);
-      font-size: 22px;
-      font-weight: 800;
-      color: #FFFFFF;
-      letter-spacing: -0.02em;
-    }
-
-    .kpi-subtext {
-      font-size: 10px;
-      color: var(--emerald);
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font-family: var(--font-mono);
-    }
-
-    /* Карточка Профиля и Статуса */
-    .identity-card {
-      background: var(--surface);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      margin-bottom: 12px;
-      position: relative;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-    }
-
-    .user-profile-header {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-
-    .user-avatar {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #181820, #2c2c38);
-      border: 2px solid rgba(255, 255, 255, 0.2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.6);
-      flex-shrink: 0;
-    }
-
-    .user-details {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .user-name {
-      font-family: var(--font-display);
-      font-size: 15px;
-      font-weight: 800;
-      color: #FFFFFF;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .user-meta-id {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    /* HUD Бейджи статуса */
-    .status-hud-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
-
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      padding: 4px 10px;
-      border-radius: 6px;
-      background: rgba(22, 22, 28, 0.7);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-    }
-
-    .status-badge.online {
-      color: var(--emerald);
-      border-color: rgba(16, 185, 129, 0.3);
-      background: rgba(16, 185, 129, 0.08);
-    }
-
-    /* Неоновый Прогресс-бар */
-    .progress-bar-hud {
-      width: 100%;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 6px;
-      overflow: hidden;
-      margin: 12px 0 14px;
-      position: relative;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #10B981, #34D399);
-      border-radius: 6px;
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
-      transition: width 0.4s ease;
-    }
-
-    /* Строки настроек и автоматизации */
-    .setting-item-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .setting-item-row:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
-    .setting-text-col {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      max-width: 78%;
-    }
-
-    .setting-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .setting-desc {
-      font-size: 11px;
-      color: var(--text-muted);
-      line-height: 1.3;
-    }
-
-    /* Кнопки действий */
-    .btn-secondary {
-      width: 100%;
-      height: 42px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border-strong);
-      color: #FFFFFF;
-      font-family: var(--font-display);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      border-radius: 10px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: all 0.2s;
-    }
-
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: #FFFFFF;
-    }
-
-    .btn-secondary:active {
-      transform: scale(0.98);
-    }
-
-    /* Элементы Чёрного Списка */
-    .blacklist-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 12px;
-      background: rgba(24, 24, 32, 0.6);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      margin-bottom: 8px;
-    }
-
-    .blacklist-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .blacklist-name {
-      font-size: 13px;
-      font-weight: 600;
-      color: #FFFFFF;
-    }
-
-    .blacklist-reason {
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-
-    .btn-unblock {
-      background: transparent;
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #EF4444;
-      font-size: 10px;
-      font-weight: 600;
-      padding: 4px 8px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .btn-unblock:hover {
-      background: rgba(239, 68, 68, 0.15);
-      border-color: #EF4444;
-    }
-
-    /* Тарифные карточки в модалке */
-    .tariff-plan-card {
-      background: rgba(20, 20, 28, 0.7);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-      transition: border-color 0.2s;
-    }
-
-    .tariff-plan-card.current {
-      border-color: var(--emerald);
-      background: rgba(16, 185, 129, 0.06);
-    }
-
-    /* ================================================= */
-    /* НАЧАЛЬНАЯ ОБЛОЖКА В СТИЛЕ INCY (HERO COVER) */
-    /* ================================================= */
-    .hero-cover-card {
-      background: linear-gradient(135deg, rgba(20, 22, 30, 0.78) 0%, rgba(10, 11, 16, 0.85) 100%);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 20px;
-      padding: 18px 20px;
-      margin-bottom: 16px;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-    }
-
-    .hero-cover-glow {
-      position: absolute;
-      top: -30px;
-      right: -30px;
-      width: 140px;
-      height: 140px;
-      background: radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, transparent 70%);
-      pointer-events: none;
-    }
-
-    .hero-brand-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-
-    .hero-logo-badge {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .hero-logo-icon {
-      font-size: 28px;
-      filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.5));
-    }
-
-    .hero-logo-text {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .hero-brand-name {
-      font-family: var(--font-display);
-      font-size: 18px;
-      font-weight: 900;
-      letter-spacing: -0.02em;
-      color: #FFFFFF;
-      line-height: 1.1;
-    }
-
-    .hero-brand-sub {
-      font-family: var(--font-mono);
-      font-size: 9px;
-      letter-spacing: 0.15em;
-      color: var(--emerald);
-      text-transform: uppercase;
-      font-weight: 600;
-    }
-
-    .hero-desc {
-      font-size: 12px;
-      color: var(--text-muted);
-      line-height: 1.4;
-      margin-bottom: 14px;
-    }
-
-    /* Master Kill-Switch / Главный тумблер мониторинга */
-    .master-switch-box {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(10, 10, 14, 0.7);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-    }
-
-    .master-switch-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .master-switch-title {
-      font-family: var(--font-display);
-      font-size: 12px;
-      font-weight: 800;
-      color: #FFFFFF;
-      letter-spacing: 0.04em;
-    }
-
-    .master-switch-sub {
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-
-    .hero-telemetry-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .hero-node-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      padding: 5px 10px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: var(--text-muted);
-    }
-
-    /* Header brand logo badge */
-    .header-logo-badge {
-      width: 26px;
-      height: 26px;
-      flex-shrink: 0;
-      filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.4));
-    }
-    .header-star {
-      font-size: 14px;
-      margin-left: 2px;
-      color: #FFFFFF;
-      text-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
-    }
-    .hero-logo-svg-wrap {
-      width: 38px;
-      height: 38px;
-      flex-shrink: 0;
-      position: relative;
-      filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.8));
-    }
-
-    /* 3-KPI Виджет живой статистики перехватов */
-    .hero-live-stats-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-    .hero-stat-card {
-      background: rgba(14, 16, 24, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
-      padding: 12px 10px;
-      text-align: center;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-      transition: transform 0.2s;
-    }
-    .hero-stat-card:hover {
-      border-color: rgba(255, 255, 255, 0.2);
-      transform: translateY(-2px);
-    }
-    .stat-number {
-      font-family: var(--font-display);
-      font-size: clamp(16px, 3.8vw, 22px);
-      font-weight: 900;
-      color: #FFFFFF;
-      letter-spacing: -0.03em;
-      line-height: 1.1;
-    }
-    .stat-unit {
-      font-size: 11px;
-      color: var(--emerald);
-      margin-left: 1px;
-    }
-    .stat-label {
-      font-family: var(--font-mono);
-      font-size: 9px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-top: 4px;
-      letter-spacing: 0.02em;
-    }
-
-    /* Улучшенная карточка перехваченного лота */
-    .lot-badge-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-wrap: wrap;
-      margin-bottom: 4px;
-    }
-    .lot-speed-tag {
-      font-family: var(--font-mono);
-      font-size: 9px;
-      font-weight: 700;
-      color: var(--emerald);
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      padding: 2px 6px;
-      border-radius: 6px;
-    }
-    .lot-discount-tag {
-      font-family: var(--font-mono);
-      font-size: 9px;
-      font-weight: 700;
-      color: #FBBF24;
-      background: rgba(245, 158, 11, 0.15);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      padding: 2px 6px;
-      border-radius: 6px;
-    }
-    .lot-price-row {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-    }
-    .lot-old-price {
-      font-size: 11px;
-      color: var(--text-muted);
-      text-decoration: line-through;
-    }
-    .lot-actions-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .lot-action-btn {
-      flex: 1;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.2s;
-    }
-    .lot-action-btn.primary {
-      background: #FFFFFF;
-      color: #000000;
-      border: 1px solid #FFFFFF;
-    }
-    .lot-action-btn.secondary {
-      background: rgba(255, 255, 255, 0.08);
-      color: #FFFFFF;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-    }
-    .lot-action-btn:active {
-      transform: scale(0.97);
-    }
-
-    /* ================================================= */
-    /* ЭКРАН ПОДПИСКИ И ТАРИФОВ (CYBER-PRECISION SAAS)    */
-    /* ================================================= */
-    .tariff-hero-banner {
-      text-align: center;
-      margin-bottom: 22px;
-    }
-    .tariff-hero-title {
-      font-family: var(--font-display);
-      font-size: 20px;
-      font-weight: 900;
-      letter-spacing: -0.02em;
-      color: #FFFFFF;
-      margin-bottom: 6px;
-    }
-    .tariff-hero-sub {
-      font-size: 12px;
-      color: var(--text-muted);
-      max-width: 480px;
-      margin: 0 auto;
-      line-height: 1.45;
-    }
-
-    .period-switcher-wrap {
-      display: flex;
-      background: rgba(14, 16, 22, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 14px;
-      padding: 4px;
-      margin: 0 auto 20px;
-      max-width: 500px;
-      gap: 4px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-    }
-
-    .period-btn {
-      flex: 1;
-      text-align: center;
-      padding: 10px 8px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-muted);
-      border-radius: 10px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: all 0.25s ease;
-      user-select: none;
-    }
-    .period-btn:hover {
-      color: #FFFFFF;
-      background: rgba(255, 255, 255, 0.04);
-    }
-
-    .period-btn.active {
-      background: rgba(255, 255, 255, 0.12);
-      color: #FFFFFF;
-      font-weight: 700;
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6), 0 0 12px rgba(16, 185, 129, 0.2);
-    }
-
-    .discount-pill {
-      font-family: var(--font-mono);
-      font-size: 9px;
-      font-weight: 700;
-      background: rgba(16, 185, 129, 0.2);
-      color: var(--emerald);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      padding: 1px 6px;
-      border-radius: 4px;
-      letter-spacing: 0.02em;
-    }
-
-    .period-btn.active .discount-pill {
-      background: var(--emerald);
-      color: #000000;
-      border: none;
-    }
-
-    .sub-cards-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-
-    .sub-plan-card {
-      background: rgba(14, 16, 22, 0.82);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      border-radius: 20px;
-      padding: 24px 22px;
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    .sub-plan-card:hover {
-      border-color: rgba(255, 255, 255, 0.26);
-      transform: translateY(-3px);
-      box-shadow: 0 24px 52px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-    }
-
-    .sub-plan-card.current {
-      border-color: var(--emerald);
-      box-shadow: 0 0 0 1px var(--emerald), 0 24px 50px rgba(16, 185, 129, 0.22);
-      background: rgba(12, 22, 20, 0.92);
-    }
-
-    .sub-plan-card.ultra-tier {
-      border-color: rgba(168, 85, 247, 0.35);
-    }
-
-    .sub-plan-card.ultra-tier.current {
-      border-color: #A855F7;
-      box-shadow: 0 0 0 1px #A855F7, 0 24px 50px rgba(168, 85, 247, 0.25);
-      background: rgba(20, 14, 28, 0.92);
-    }
-
-    .sub-plan-top-badge-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      min-height: 24px;
-    }
-
-    .sub-tier-pill {
-      font-family: var(--font-mono);
-      font-size: 9.5px;
-      font-weight: 700;
-      color: var(--text-muted);
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 3px 8px;
-      border-radius: 6px;
-      letter-spacing: 0.04em;
-    }
-
-    .sub-featured-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: linear-gradient(90deg, #10B981, #059669);
-      color: #000000;
-      font-family: var(--font-display);
-      font-size: 9px;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 6px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
-    }
-
-    .sub-ultra-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: linear-gradient(90deg, #A855F7, #EC4899);
-      color: #FFFFFF;
-      font-family: var(--font-display);
-      font-size: 9px;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 6px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      box-shadow: 0 2px 12px rgba(168, 85, 247, 0.45);
-    }
-
-    .sub-plan-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 12px;
-      gap: 8px;
-    }
-
-    .sub-plan-title-block {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
-    .sub-plan-name {
-      font-family: var(--font-display);
-      font-size: 18px;
-      font-weight: 900;
-      letter-spacing: -0.02em;
-      color: #FFFFFF;
-    }
-
-    .sub-plan-desc {
-      font-size: 11px;
-      color: #A4A7B5;
-      line-height: 1.35;
-    }
-
-    .sub-plan-price-block {
-      display: flex;
-      align-items: baseline;
-      gap: 4px;
-      white-space: nowrap;
-      text-align: right;
-    }
-
-    .sub-plan-price {
-      font-family: var(--font-mono);
-      font-size: 22px;
-      font-weight: 800;
-      color: #FFFFFF;
-      letter-spacing: -0.03em;
-    }
-
-    .sub-plan-period-label {
-      font-size: 11px;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-    }
-
-    /* Модуль ключевых спецификаций внутри карточки */
-    .sub-specs-strip {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      border-radius: 10px;
-      padding: 9px 12px;
-      margin: 10px 0 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--font-mono);
-      font-size: 11px;
-    }
-
-    .sub-specs-strip.pro {
-      background: rgba(16, 185, 129, 0.08);
-      border-color: rgba(16, 185, 129, 0.25);
-    }
-
-    .sub-specs-strip.ultra {
-      background: rgba(168, 85, 247, 0.1);
-      border-color: rgba(168, 85, 247, 0.3);
-    }
-
-    .sub-features-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding-top: 14px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      flex-grow: 1;
-    }
-
-    .sub-feature-item {
-      font-size: 12px;
-      color: #DDE0E8;
-      line-height: 1.4;
-      display: flex;
-      align-items: flex-start;
-      gap: 9px;
-    }
-
-    .sub-feature-item .feat-icon {
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 16px;
-      height: 16px;
-      margin-top: 1px;
-    }
-
-    .sub-feature-item b {
-      color: #FFFFFF;
-      font-weight: 700;
-    }
-
-    .sub-feature-item .tag-hot {
-      font-size: 8px;
-      font-weight: 800;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: rgba(239, 68, 68, 0.2);
-      color: #EF4444;
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      margin-left: 4px;
-    }
-
-    /* Виджет сравнения скоростей перехвата */
-    .speed-compare-box {
-      background: rgba(12, 14, 20, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 18px;
-      padding: 18px 20px;
-      margin-bottom: 18px;
-      backdrop-filter: blur(20px);
-    }
-    .speed-compare-title {
-      font-family: var(--font-display);
-      font-size: 12.5px;
-      font-weight: 800;
-      color: #FFFFFF;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .speed-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      font-size: 11.5px;
-      gap: 12px;
-    }
-    .speed-row:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-    .speed-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-      min-width: 90px;
-      text-align: center;
-      flex-shrink: 0;
-    }
-    .speed-tag.slow {
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text-muted);
-    }
-    .speed-tag.pro {
-      background: rgba(16, 185, 129, 0.15);
-      color: var(--emerald);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-    .speed-tag.ultra {
-      background: rgba(168, 85, 247, 0.18);
-      color: #C084FC;
-      border: 1px solid rgba(168, 85, 247, 0.35);
-    }
-
-    /* Выбор способов оплаты */
-    .payment-methods-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .pay-method-pill {
-      background: rgba(22, 24, 32, 0.8);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 12px;
-      padding: 12px 8px;
-      text-align: center;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--text-muted);
-      transition: all 0.2s;
-    }
-
-    .pay-method-pill .pay-icon {
-      font-size: 20px;
-    }
-
-    .pay-method-pill:hover {
-      border-color: rgba(255, 255, 255, 0.3);
-      color: #FFFFFF;
-    }
-
-    .pay-method-pill.active {
-      border-color: #FFFFFF;
-      background: rgba(255, 255, 255, 0.14);
-      color: #FFFFFF;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
-    }
-
-    /* ================================================= */
-    /* 1. СОВРЕМЕННЫЙ КИБЕР-СПЛЭШ YARSCOUT (LASER RADAR) */
-    /* ================================================= */
-    .cyber-splash {
-      position: fixed;
-      inset: 0;
-      z-index: 999999;
-      background: radial-gradient(circle at 50% 45%, #0e1017 0%, #030305 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s ease;
-      cursor: pointer;
-    }
-    .cyber-splash.fade-out {
-      opacity: 0;
-      transform: scale(1.03);
-      pointer-events: none;
-      visibility: hidden;
-    }
-    .radar-sweep-box {
-      width: 100px;
-      height: 100px;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 18px;
-    }
-    .radar-circle-grid {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      box-shadow: 0 0 25px rgba(16, 185, 129, 0.15), inset 0 0 20px rgba(16, 185, 129, 0.1);
-    }
-    .radar-circle-grid::before {
-      content: '';
-      position: absolute;
-      inset: 18px;
-      border-radius: 50%;
-      border: 1px dashed rgba(16, 185, 129, 0.4);
-    }
-    .radar-scanner-beam {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      background: conic-gradient(from 0deg at 50% 50%, rgba(16, 185, 129, 0.5) 0deg, rgba(16, 185, 129, 0.05) 60deg, transparent 90deg);
-      animation: rotateRadar 1.6s linear infinite;
-    }
-    @keyframes rotateRadar {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .radar-center-blip {
-      width: 10px;
-      height: 10px;
-      background: #FFFFFF;
-      border-radius: 50%;
-      box-shadow: 0 0 14px var(--emerald), 0 0 4px #FFFFFF;
-      position: relative;
-      z-index: 2;
-    }
-    .splash-title-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-family: var(--font-display);
-      font-size: 24px;
-      font-weight: 900;
-      letter-spacing: -0.03em;
-      color: #FFFFFF;
-      text-transform: uppercase;
-    }
-    .splash-console-sub {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--emerald);
-      letter-spacing: 0.12em;
-      margin-top: 10px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    /* ================================================= */
-    /* 2. 3D ИНТЕРАКТИВНАЯ КАРТА ПОДПИСКИ (3D FLIP CARD) */
-    /* ================================================= */
-    .vip-card-perspective {
-      perspective: 1400px;
-      margin: 12px 0 20px;
-      cursor: pointer;
-      user-select: none;
-      width: 100%;
-    }
-    .vip-card-inner {
-      position: relative;
-      width: 100%;
-      min-height: 236px;
-      transform-style: preserve-3d;
-      transition: transform 0.7s cubic-bezier(0.2, 0.85, 0.3, 1);
-      border-radius: 20px;
-    }
-    .vip-card-perspective.flipped .vip-card-inner {
-      transform: rotateY(180deg);
-    }
-    .vip-card-front, .vip-card-back {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      border-radius: 20px;
-      padding: 22px 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      overflow: hidden;
-    }
-
-    /* ЛИЦЕВАЯ СТОРОНА: BLACK OBSIDIAN TITANIUM KEYCARD */
-    .vip-card-front {
-      background: radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.14) 0%, transparent 45%),
-                  radial-gradient(circle at 15% 85%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
-                  linear-gradient(135deg, #181A24 0%, #0D0E15 45%, #131620 100%);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.4), inset 0 0 24px rgba(0, 0, 0, 0.8);
-    }
-
-    /* Фоновый микро-узор титана и голограммы */
-    .vip-card-front::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
-      pointer-events: none;
-    }
-    .vip-card-front::after {
-      content: '';
-      position: absolute;
-      top: -40%;
-      right: -25%;
-      width: 260px;
-      height: 260px;
-      background: radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, transparent 60%);
-      pointer-events: none;
-    }
-
-    .card-top-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: relative;
-      z-index: 2;
-    }
-    .card-chip-wrap {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    /* Платиновый лазерный микрочип SVG */
-    .cyber-chip-svg {
-      width: 44px;
-      height: 32px;
-      border-radius: 6px;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-    }
-
-    .card-nfc-wave {
-      display: flex;
-      align-items: center;
-      color: rgba(255, 255, 255, 0.5);
-    }
-
-    .card-brand-label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .card-brand-title {
-      font-family: var(--font-display);
-      font-size: 13px;
-      font-weight: 900;
-      letter-spacing: 0.12em;
-      color: #FFFFFF;
-      text-transform: uppercase;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
-    }
-    .card-tier-indicator {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: rgba(16, 185, 129, 0.18);
-      color: var(--emerald);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      font-family: var(--font-mono);
-      font-size: 8.5px;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 4px;
-      letter-spacing: 0.05em;
-    }
-
-    .card-number-row {
-      position: relative;
-      z-index: 2;
-      font-family: var(--font-mono);
-      font-size: 17px;
-      font-weight: 700;
-      letter-spacing: 0.22em;
-      color: rgba(255, 255, 255, 0.95);
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 0 0 12px rgba(16, 185, 129, 0.2);
-      margin: 14px 0 10px;
-    }
-
-    .card-bottom-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      position: relative;
-      z-index: 2;
-    }
-    .card-holder-name {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      font-weight: 700;
-      color: #FFFFFF;
-      letter-spacing: 0.04em;
-    }
-    .card-holder-sub {
-      font-size: 9.5px;
-      color: var(--text-muted);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      margin-top: 2px;
-    }
-    .card-expiry-box {
-      text-align: right;
-    }
-    .card-expiry-val {
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      font-weight: 800;
-      color: var(--emerald);
-      text-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
-    }
-    .card-flip-prompt {
-      position: absolute;
-      right: 14px;
-      bottom: 7px;
-      font-family: var(--font-mono);
-      font-size: 8.5px;
-      color: rgba(255, 255, 255, 0.4);
-      letter-spacing: 0.06em;
-      z-index: 3;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    /* ОБРАТНАЯ СТОРОНА: CARBON SPEC TERMINAL */
-    .vip-card-back {
-      background: radial-gradient(circle at 50% 50%, #12141c 0%, #07080b 100%);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-      transform: rotateY(180deg);
-      padding: 0;
-    }
-    .card-magstripe {
-      width: 100%;
-      height: 44px;
-      background: #030405;
-      margin-top: 18px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-      position: relative;
-    }
-    .card-magstripe::before {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 0;
-      right: 0;
-      height: 6px;
-      transform: translateY(-50%);
-      background: linear-gradient(90deg, rgba(16, 185, 129, 0.2), rgba(168, 85, 247, 0.3), rgba(56, 189, 248, 0.2));
-    }
-    .card-back-content {
-      padding: 14px 22px 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      flex: 1;
-    }
-    .card-cvv-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: rgba(255, 255, 255, 0.06);
-      border-radius: 8px;
-      padding: 7px 14px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      font-family: var(--font-mono);
-      font-size: 11px;
-    }
-    .cvv-label {
-      color: var(--text-muted);
-      font-size: 10px;
-    }
-    .cvv-value {
-      font-weight: 700;
-      color: var(--emerald);
-    }
-    .card-specs-matrix {
-      font-size: 11px;
-      color: #A0A5B5;
-      line-height: 1.5;
-      margin: 8px 0;
-      font-family: var(--font-mono);
-    }
-    .card-specs-matrix b {
-      color: #FFFFFF;
-    }
-
-    /* ================================================= */
-    /* 3. КИБЕР-КОКПИТ ГЛАВНОГО ЭКРАНА (APEX COCKPIT)   */
-    /* ================================================= */
-    .cyber-cockpit-box {
-      background: rgba(14, 16, 22, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 20px;
-      padding: 20px;
-      margin-bottom: 16px;
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-      position: relative;
-      overflow: hidden;
-    }
-    .cyber-cockpit-box::before {
-      content: '';
-      position: absolute;
-      top: -50px;
-      right: -50px;
-      width: 180px;
-      height: 180px;
-      background: radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, transparent 70%);
-      pointer-events: none;
-    }
-    .cockpit-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .cockpit-radar-widget {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .cockpit-radar-orb {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: rgba(16, 185, 129, 0.08);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      overflow: hidden;
-    }
-    .cockpit-radar-beam {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      background: conic-gradient(from 0deg at 50% 50%, rgba(16, 185, 129, 0.5) 0deg, transparent 70deg);
-      animation: rotateRadar 2s linear infinite;
-    }
-    .cockpit-radar-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 8px var(--emerald);
-      position: relative;
-      z-index: 2;
-    }
-    .cockpit-title {
-      font-family: var(--font-display);
-      font-size: 15px;
-      font-weight: 800;
-      color: #FFFFFF;
-      letter-spacing: -0.02em;
-    }
-    .cockpit-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-    .quick-target-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 14px;
-    }
-    .quick-target-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
-      padding: 12px 10px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .quick-target-card:hover {
-      background: rgba(16, 185, 129, 0.1);
-      border-color: rgba(16, 185, 129, 0.4);
-      transform: translateY(-2px);
-    }
-    .quick-target-icon {
-      font-size: 20px;
-      margin-bottom: 6px;
-    }
-    .quick-target-name {
-      font-family: var(--font-display);
-      font-size: 11px;
-      font-weight: 700;
-      color: #FFFFFF;
-    }
-    .quick-target-price {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--emerald);
-      margin-top: 2px;
-    }
-  </style>
-<body>
-
-  <!-- НОВЫЙ СОВРЕМЕННЫЙ КИБЕР-СПЛЭШ YARSCOUT (LASER RADAR INTRO) -->
-  <div id="cyberSplash" class="cyber-splash" onclick="dismissCyberSplash()">
-    <div class="radar-sweep-box">
-      <div class="radar-circle-grid"></div>
-      <div class="radar-scanner-beam"></div>
-      <div class="radar-center-blip"></div>
-    </div>
-    <div class="splash-title-row">
-      <span>YARSCOUT</span>
-      <span class="cut-badge" style="background: var(--emerald); color: #000; font-size: 10px;">0.1S</span>
-    </div>
-    <div class="splash-console-sub">
-      <span class="pulse-dot"></span>
-      <span>SNIPER CORE ARMED · 100% WAF BYPASS</span>
-    </div>
-  </div>
-  <canvas id="chromeArcsCanvasGlobal"></canvas>
-
-  <!-- Мягкая затемняющая вуаль (глубокий обсидиан), чтобы хром не слепил и не отвлекал -->
-  <div class="ambient-backdrop-veil"></div>
-
-  <!-- 2. Точечная цифровая матрица (Miracle) поверх хрома -->
-  <div class="dot-matrix-bg"></div>
-
-  <!-- Верхняя шапка -->
-  <header class="app-header">
-    <div class="brand-title">
-      <div class="header-logo-badge">
-        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%;">
-          <polygon points="6,16 28,16 18,28 6,28" fill="#FFFFFF"/>
-          <polygon points="12,31 34,31 24,43 12,43" fill="#FFFFFF"/>
-          <polygon points="20,46 54,12 58,18 32,54 20,54" fill="#FFFFFF"/>
-        </svg>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f4ef" />
+    <title>YarScout — Мониторинг Avito</title>
+    <link rel="icon" href="/assets/yarscout-lens.jpg" />
+    <link rel="stylesheet" href="/workspace.css?v=20261205" />
+    <script defer src="/api.js"></script>
+    <script defer src="/index.js?v=20261205"></script>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true">
+      <defs>
+        <symbol id="i-scope" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8" />
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 1v5m11 6h-5m-6 11v-5M1 12h5" />
+        </symbol>
+        <symbol id="i-feed" viewBox="0 0 24 24">
+          <path d="M4 5h16M4 11h12M4 17h8" />
+        </symbol>
+        <symbol id="i-user" viewBox="0 0 24 24">
+          <circle cx="12" cy="8" r="3.5" />
+          <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+        </symbol>
+        <symbol id="i-plans" viewBox="0 0 24 24">
+          <path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5" />
+        </symbol>
+        <symbol id="i-telegram" viewBox="0 0 24 24">
+          <path d="m3 11 18-7-3 16-6-5-3 3v-6l7-5-9 5z" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24">
+          <path d="M12 5v14M5 12h14" />
+        </symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24">
+          <path d="M20 6v5h-5M4 18v-5h5" />
+          <path d="M5 9a7.3 7.3 0 0 1 13-4l2 4M4 15l2 4a7.3 7.3 0 0 0 13-4" />
+        </symbol>
+        <symbol id="i-phone" viewBox="0 0 24 24">
+          <rect x="7" y="2" width="10" height="20" rx="2" />
+          <path d="M11 18h2" />
+        </symbol>
+        <symbol id="i-game" viewBox="0 0 24 24">
+          <path
+            d="M7 7h10c3 0 4 4 5 9s-2 6-5 2l-2-2H9l-2 2c-3 4-6 3-5-2s2-9 5-9Z"
+          />
+          <path d="M6 11h5m-2.5-2.5v5M16 11h.03M18.5 13h.03" />
+        </symbol>
+        <symbol id="i-gpu" viewBox="0 0 24 24">
+          <rect x="3" y="6" width="18" height="12" rx="2" />
+          <circle cx="9" cy="12" r="3" />
+          <path d="M15 10h3m-3 4h3m-12 4v2h9" />
+        </symbol>
+        <symbol id="i-laptop" viewBox="0 0 24 24">
+          <rect x="4" y="4" width="16" height="12" rx="1" />
+          <path d="m4 16-3 4h22l-3-4" />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24">
+          <path d="M4 12h15m-6-6 6 6-6 6" />
+        </symbol>
+        <symbol id="i-external" viewBox="0 0 24 24">
+          <path d="M6 18 18 6M6 6h12v12" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 6v6l4 2" />
+        </symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+        </symbol>
+      </defs>
+    </svg>
+    <a class="skip" href="#main">К содержанию</a>
+    <header>
+      <div class="bar">
+        <a class="brand" href="#radars" aria-label="YarScout, радары"><img class="wordmark" src="/assets/yarscout-wordmark.jpg" alt="YarScout" width="1080" height="410"></a>
+        <nav aria-label="Основное меню">
+          <a href="#radars" data-page="radars"
+            ><svg class="icon" aria-hidden="true"><use href="#i-scope" /></svg
+            ><span>Радары</span></a
+          ><a href="#feed" data-page="feed"
+            ><svg class="icon" aria-hidden="true"><use href="#i-feed" /></svg
+            ><span>Лента</span></a
+          ><a href="#profile" data-page="profile"
+            ><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg
+            ><span>Профиль</span></a
+          ><a href="#plans" data-page="plans"
+            ><svg class="icon" aria-hidden="true"><use href="#i-plans" /></svg
+            ><span>Тарифы</span></a
+          >
+        </nav>
+        <a class="access-link" href="#registration" id="headerAccess">Войти</a>
+        <button class="theme-switch" id="themeSwitch" type="button" aria-label="Сменить тему">◐</button>
+        <a class="account" data-bot-link target="_blank" rel="noopener" hidden
+          ><svg class="icon" aria-hidden="true"><use href="#i-telegram" /></svg
+          ><span id="tgPillText">Telegram</span></a
+        >
       </div>
-      <span>YARSCOUT</span>
-      <span class="cut-badge">0.1s</span>
-    </div>
-    <div class="radar-pulse-badge">
-      <span class="pulse-dot"></span> 12ms · РАДАР СКАНИРУЕТ РЫНОК
-    </div>
-  </header>
-
-  <div class="app-content">
-
-    <!-- ТАБ 1: ПОИСКИ -->
-    <div id="tab-searches" class="view-tab active">
-
-      <!-- НОВЫЙ УЛЬТРА-СОВРЕМЕННЫЙ КИБЕР-КОКПИТ СНАЙПЕРА -->
-      <div class="cyber-cockpit-box">
-        <div class="cockpit-top-row">
-          <div class="cockpit-radar-widget">
-            <div class="cockpit-radar-orb">
-              <div class="cockpit-radar-beam"></div>
-              <div class="cockpit-radar-dot"></div>
-            </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <section class="view" id="radars" aria-labelledby="overviewTitle">
+        <div class="radar-overview">
+          <div class="hero-copy">
+            <h1 id="overviewTitle">Мониторинг<br><em>объявлений Avito</em></h1>
+            <p>Укажите, что ищете. YarScout следит за новыми объявлениями и присылает подходящие в Telegram.</p>
+          </div>
+          <form class="quick-search" id="quickRadarForm" aria-labelledby="quickRadarTitle">
+            <h2 id="quickRadarTitle">Новый радар</h2>
             <div>
-              <div class="cockpit-title">YARSCOUT APEX CORE</div>
-              <div class="cockpit-sub">Суб-секундный перехват новых объявлений Avito</div>
+              <label for="quickRadarQuery">Что искать</label>
+              <input id="quickRadarQuery" type="text" placeholder="Например, iPhone 15 Pro" enterkeyhint="next" required>
             </div>
-          </div>
-          <span class="cut-badge" style="background: var(--emerald); color: #000; font-size: 8px;">PRO ACTIVE</span>
-        </div>
-
-        <!-- Master Switch & Telemetry -->
-        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 12px 16px; margin-bottom: 14px;">
-          <div>
-            <div style="font-family: var(--font-display); font-size: 13px; font-weight: 700; color: #FFF;" id="masterStatusText">РАДАР АКТИВЕН</div>
-            <div style="font-size: 11px; color: var(--text-muted);" id="masterStatusSub">Фоновый снайпинг в реальном времени</div>
-          </div>
-          <div class="toggle-switch on" id="masterToggle" onclick="toggleMasterMonitoring(this)">
-            <div class="toggle-handle"></div>
-          </div>
-        </div>
-
-        <!-- Телеметрия ноды -->
-        <div class="hero-telemetry-row" style="margin-top: 0;">
-          <div class="hero-node-badge">
-            <span class="pulse-dot"></span> 🇷🇺 RU-RESIDENTIAL #4 · 11ms
-          </div>
-          <div class="hero-node-badge">
-            🛡 WAF BYPASS 100%
-          </div>
-          <div class="hero-node-badge">
-            ⚡ 0.18s DETECT
-          </div>
-        </div>
-      </div>
-
-      <!-- HUD Датчики статистики перехвата -->
-      <div class="hero-live-stats-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom: 16px;">
-        <div class="hero-stat-card">
-          <div class="stat-number">14</div>
-          <div class="stat-label">🔥 Перехвачено сегодня</div>
-        </div>
-        <div class="hero-stat-card">
-          <div class="stat-number">0.18<span class="stat-unit">с</span></div>
-          <div class="stat-label">⚡ Ср. скорость детекта</div>
-        </div>
-      </div>
-
-      <button class="btn-primary" onclick="openAddModal()" style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; letter-spacing: 0.04em;">
-        <span>⚡ СОЗДАТЬ СНАЙПЕРСКИЙ РАДАР</span>
-      </button>
-
-      <div class="section-header">
-        <span class="section-title">Мои радары мониторинга</span>
-        <span class="counter-tag" id="tasks-count">2 активно</span>
-      </div>
-
-      <!-- Контейнер динамических карточек радаров -->
-      <div id="tasksContainer">
-        <!-- Рендерится динамически через renderTasks() -->
-      </div>
-
-      <!-- Секция готовых пресетов в 1 клик для перекупов -->
-      <div class="section-header" style="margin-top: 28px;">
-        <span class="section-title">⚡ Быстрый старт: готовые ниши</span>
-        <span class="counter-tag" style="color: var(--emerald);">1-CLICK PRESETS</span>
-      </div>
-      <div class="presets-grid" id="presetsContainer">
-        <!-- Рендерится динамически через renderPresets() -->
-      </div>
-    </div>
-
-    <!-- ТАБ 2: ЛЕНТА ЛОТОВ -->
-    <!-- ТАБ 2: ЛЕНТА ЛОТОВ -->
-    <div id="tab-feed" class="view-tab">
-      <div class="section-header">
-        <span class="section-title">Telegram Радар & Уведомления</span>
-        <span class="counter-tag" style="color: var(--emerald);">🟢 СНАЙПЕР В СЕТИ</span>
-      </div>
-
-      <!-- Статусный баннер шлюза Telegram -->
-      <div class="task-card" style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); padding: 18px 20px;">
-        <div style="display: flex; align-items: flex-start; gap: 14px;">
-          <div style="width: 10px; height: 10px; margin-top: 4px; background: var(--emerald); border-radius: 50%; box-shadow: 0 0 12px var(--emerald); animation: pulseAnim 1.8s infinite; flex-shrink: 0;"></div>
-          <div>
-            <div style="font-family: var(--font-display); font-size: 14px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.01em;">
-              АЛЕРТЫ ОТПРАВЛЯЮТСЯ В ВАШ ТЕЛЕГРАМ
-            </div>
-            <div style="font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.5;">
-              Полные карточки с фото, прямыми контактами продавцов и кнопками мгновенной брони отправляются ботом прямо в ваш чат. В веб-интерфейсе отключен рендеринг тяжелых картинок для 100% экономии ресурсов телефона.
-            </div>
-          </div>
-        </div>
-
-        <a href="https://t.me/" target="_blank" class="btn-primary" style="margin-top: 16px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px;">
-          ✈️ ОТКРЫТЬ ЧАТ С БОТОМ В TELEGRAM
-        </a>
-      </div>
-
-      <!-- Легкий терминальный лог перехватов (Zero overhead) -->
-      <div class="section-header" style="margin-top: 24px;">
-        <span class="section-title">⚡ Журнал доставки алертов</span>
-        <span class="counter-tag">LIVE STREAM</span>
-      </div>
-
-      <div class="task-card" style="padding: 16px; font-family: var(--font-mono); font-size: 11px;">
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 8px;">
-            <div>
-              <span style="color: var(--emerald);">[15:58:12]</span> <span style="color: #FFF; font-weight: 600;">PlayStation 5 Slim (дисковод)</span>
-              <div style="color: var(--text-muted); font-size: 10px; margin-top: 2px;">34 000 ₽ · Скидка -35% · Москва</div>
-            </div>
-            <span class="cut-badge" style="font-size: 8px; padding: 2px 6px; background: rgba(16,185,129,0.2); color: var(--emerald);">В TG ✓</span>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 8px;">
-            <div>
-              <span style="color: var(--emerald);">[15:52:04]</span> <span style="color: #FFF; font-weight: 600;">iPhone 15 Pro Max 256Gb Titanium</span>
-              <div style="color: var(--text-muted); font-size: 10px; margin-top: 2px;">75 000 ₽ · Скидка -32% · Казань</div>
-            </div>
-            <span class="cut-badge" style="font-size: 8px; padding: 2px 6px; background: rgba(16,185,129,0.2); color: var(--emerald);">В TG ✓</span>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 8px;">
-            <div>
-              <span style="color: var(--emerald);">[15:46:30]</span> <span style="color: #FFF; font-weight: 600;">GeForce RTX 4090 24GB ASUS</span>
-              <div style="color: var(--text-muted); font-size: 10px; margin-top: 2px;">115 000 ₽ · Скидка -38% · СПб</div>
-            </div>
-            <span class="cut-badge" style="font-size: 8px; padding: 2px 6px; background: rgba(16,185,129,0.2); color: var(--emerald);">В TG ✓</span>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 8px;">
-            <div>
-              <span style="color: var(--emerald);">[15:38:19]</span> <span style="color: #FFF; font-weight: 600;">MacBook Pro 16" M3 Pro 36GB</span>
-              <div style="color: var(--text-muted); font-size: 10px; margin-top: 2px;">165 000 ₽ · Скидка -31% · Екб</div>
-            </div>
-            <span class="cut-badge" style="font-size: 8px; padding: 2px 6px; background: rgba(16,185,129,0.2); color: var(--emerald);">В TG ✓</span>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <div>
-              <span style="color: var(--emerald);">[15:20:05]</span> <span style="color: #FFF; font-weight: 600;">Стайлер Dyson Airwrap Long Complete</span>
-              <div style="color: var(--text-muted); font-size: 10px; margin-top: 2px;">28 500 ₽ · Скидка -47% · Краснодар</div>
-            </div>
-            <span class="cut-badge" style="font-size: 8px; padding: 2px 6px; background: rgba(16,185,129,0.2); color: var(--emerald);">В TG ✓</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ТАБ 3: ПОДПИСКА И ТАРИФЫ (CYBER PRECISION FINTECH) -->
-    <div id="tab-subscription" class="view-tab">
-      <div class="tariff-hero-banner">
-        <div class="section-title" style="margin-bottom: 4px; color: var(--emerald);">ТАРИФНЫЕ ПЛАНЫ И СКОРОСТИ</div>
-        <div class="tariff-hero-title">УЛЬТРА-СКОРОСТНОЙ ПЕРЕХВАТ АВИТО</div>
-        <div class="tariff-hero-sub">Выберите подходящую скорость опроса и количество задач для гарантированного выкупа выгодных объявлений</div>
-      </div>
-
-      <!-- Переключатель периодов: 1 мес, 3 мес (-15%), 1 год (-30%) -->
-      <div class="period-switcher-wrap">
-        <div class="period-btn active" id="period-1m" onclick="switchPeriod('1m')">
-          <span>1 месяц</span>
-        </div>
-        <div class="period-btn" id="period-3m" onclick="switchPeriod('3m')">
-          <span>3 месяца</span>
-          <span class="discount-pill">-15%</span>
-        </div>
-        <div class="period-btn" id="period-1y" onclick="switchPeriod('1y')">
-          <span>1 год</span>
-          <span class="discount-pill" style="background: rgba(168,85,247,0.25); color: #C084FC; border-color: rgba(168,85,247,0.4);">-30% ТОП</span>
-        </div>
-      </div>
-
-      <!-- Карточки тарифов в стиле линейного финтех-дашборда -->
-      <div class="sub-cards-stack">
-        <!-- 1. ПРОБНЫЙ ПЕРИОД 2 ДНЯ -->
-        <div class="sub-plan-card" id="subCard-START" onclick="pickSubTier('START')">
-          <div class="sub-plan-top-badge-row">
-            <span class="sub-tier-pill" style="color: var(--emerald); border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.08);">ТЕСТ-ДРАЙВ · 48 ЧАСОВ</span>
-          </div>
-
-          <div class="sub-plan-header">
-            <div class="sub-plan-title-block">
-              <div class="sub-plan-name">TRIAL PASS</div>
-              <div class="sub-plan-desc">Ознакомительный доступ для проверки снайпера</div>
-            </div>
-            <div class="sub-plan-price-block">
-              <span class="sub-plan-price" id="subPrice-START">0 ₽</span>
-              <span class="sub-plan-period-label">/ 2 дня</span>
-            </div>
-          </div>
-
-          <!-- Спецификация тарифа -->
-          <div class="sub-specs-strip">
-            <span>⏱ Опрос: <b style="color: #FFF;">4–5 сек</b></span>
-            <span>🎯 Задач: <b style="color: var(--emerald);">10 поисков</b></span>
-          </div>
-
-          <div class="sub-features-list">
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: var(--emerald);">✓</span>
-              <span>Мгновенные алерты в Telegram с фото и прямой ссылкой</span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: var(--emerald);">✓</span>
-              <span>Anti-Bot TLS 1.3 и обход капчи Avito</span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: var(--emerald);">✓</span>
-              <span>Базовый фильтр стоп-слов и отсечение дубликатов</span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: var(--emerald);">✓</span>
-              <span>Без ввода банковской карты и скрытых подписок</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 2. YAR-PRO (Featured) -->
-        <div class="sub-plan-card featured current" id="subCard-PRO" onclick="pickSubTier('PRO')">
-          <div class="sub-plan-top-badge-row">
-            <span class="sub-featured-badge">★ ВЫБОР 85% ОПЕРАТОРОВ</span>
-            <span class="cut-badge" style="background: var(--emerald); color: #000; font-size: 8px;">ТЕКУЩИЙ ТАРИФ</span>
-          </div>
-
-          <div class="sub-plan-header">
-            <div class="sub-plan-title-block">
-              <div class="sub-plan-name">YAR-PRO</div>
-              <div class="sub-plan-desc">Профессиональный инструмент для активного соло-перекупа</div>
-            </div>
-            <div class="sub-plan-price-block">
-              <span class="sub-plan-price" id="subPrice-PRO">1 490 ₽</span>
-              <span class="sub-plan-period-label" id="subPeriodLabel-PRO">/ мес</span>
-            </div>
-          </div>
-
-          <!-- Спецификация тарифа -->
-          <div class="sub-specs-strip pro">
-            <span>⏱ Частота: <b style="color: #FFF;">3–5 сек</b></span>
-            <span>🎯 Задач: <b style="color: var(--emerald);">15 активных</b></span>
-            <span>🌐 Прокси: <b style="color: #FFF;">Residential</b></span>
-          </div>
-
-          <!-- Прогресс-бар текущей подписки -->
-          <div class="progress-bar-hud" style="margin: 0 0 6px;">
-            <div class="progress-bar-fill" style="width: 68%;"></div>
-          </div>
-          <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-bottom: 14px; font-family: var(--font-mono);">
-            <span>Осталось: <b style="color: #FFF;">48ч 32м</b></span>
-            <span style="color: var(--emerald); font-weight: 700;">68% запаса</span>
-          </div>
-
-          <div class="sub-features-list">
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: var(--emerald);">✓</span>
-              <span><b>15 активных поисков</b> по любым категориям и городам РФ</span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: var(--emerald);">✓</span>
-              <span>Высокая скорость детекта: <b>опрос каждые 3–5 секунд</b></span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: var(--emerald);">✓</span>
-              <span>HD-фотографии и кнопки прямого перехода в Telegram</span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: var(--emerald);">✓</span>
-              <span>Anti-Bot TLS 1.3 и автоматическая ротация RU-прокси</span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: var(--emerald);">✓</span>
-              <span>Умный фильтр перекупов, ломбардов и дубликатов</span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: var(--emerald);">✓</span>
-              <span>Неограниченный список минус-слов</span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: var(--emerald);">✓</span>
-              <span>Детект снижения цены (Price Drop Alert)</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 3. ULTRA SNIPER -->
-        <div class="sub-plan-card ultra-tier" id="subCard-ULTRA" onclick="pickSubTier('ULTRA')">
-          <div class="sub-plan-top-badge-row">
-            <span class="sub-ultra-badge">⚡ СУБ-СЕКУНДНЫЙ ПЕРЕХВАТ</span>
-            <span class="cut-badge" style="background: #A855F7; color: #FFF; font-size: 8px;">MAXIMUM POWER</span>
-          </div>
-
-          <div class="sub-plan-header">
-            <div class="sub-plan-title-block">
-              <div class="sub-plan-name">ULTRA SNIPER</div>
-              <div class="sub-plan-desc">Опережает сайт Авито · Для профессионалов и команд</div>
-            </div>
-            <div class="sub-plan-price-block">
-              <span class="sub-plan-price" id="subPrice-ULTRA">3 990 ₽</span>
-              <span class="sub-plan-period-label" id="subPeriodLabel-ULTRA">/ мес</span>
-            </div>
-          </div>
-
-          <!-- Спецификация тарифа -->
-          <div class="sub-specs-strip ultra">
-            <span>⏱ Реакция: <b style="color: #C084FC;">0.5–1.0 сек</b></span>
-            <span>🎯 Задач: <b style="color: #FFF;">БЕЗЛИМИТ</b></span>
-            <span>👥 Команда: <b style="color: #FFF;">До 5 чел.</b></span>
-          </div>
-
-          <div class="sub-features-list">
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: #A855F7;">✓</span>
-              <span><b>Суб-секундный перехват (0.5 – 1.0 сек)</b></span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: #A855F7;">✓</span>
-              <span><b>Выделенный приватный пул RU-прокси</b> (пинг &lt;80ms)</span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: #A855F7;">✓</span>
-              <span><b>Приоритетная очередь доставки в Telegram</b> без задержек</span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: #A855F7;">✓</span>
-              <span><b>Auto-DM бронь продавцу в 1-ю секунду</b> <span class="tag-hot">KILLER</span></span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: #A855F7;">✓</span>
-              <span><b>Мгновенный парсинг номера телефона</b> до открытия чатов</span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: #A855F7;">✓</span>
-              <span><b>До 5 операторов + общий закрытый канал команды</b></span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: #A855F7;">✓</span>
-              <span><b>Безлимит активных задач</b> по всей России</span>
-            </div>
-            <div class="sub-feature-item">
-              <span class="feat-icon" style="color: #A855F7;">✓</span>
-              <span>Персональный VIP-саппорт и помощь в настройке ниш</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="sub-checkout-wrap">
-        <!-- Виджет: Сравнение скоростей и почему 0.8с решает -->
-        <div class="speed-compare-box">
-          <div class="speed-compare-title">
-            <span>⚡ Сравнение скоростей: почему 0.8с дает 100% выкуп</span>
-          </div>
-          <div class="speed-row">
-            <div>
-              <div style="font-weight: 700; color: #FFF;">Сайт Авито и обычные боты</div>
-              <div style="color: var(--text-muted); font-size: 10.5px; margin-top: 2px;">Задержка 15–30 секунд. Телефон продавца уже разрывается от звонков.</div>
-            </div>
-            <span class="speed-tag slow">15–30 сек</span>
-          </div>
-          <div class="speed-row">
-            <div>
-              <div style="font-weight: 700; color: #FFF;">Тариф YAR-PRO</div>
-              <div style="color: var(--text-muted); font-size: 10.5px; margin-top: 2px;">Перехват 78% выгодных предложений в нишах со средней конкуренцией.</div>
-            </div>
-            <span class="speed-tag pro">3–5 сек</span>
-          </div>
-          <div class="speed-row">
-            <div>
-              <div style="font-weight: 700; color: #FFF;">Тариф ULTRA SNIPER</div>
-              <div style="color: var(--text-muted); font-size: 10.5px; margin-top: 2px;">99.4% побед в гонке за iPhone, авто и электронику по сладкому прайсу. Пуш падает ДО появления на сайте!</div>
-            </div>
-            <span class="speed-tag ultra">0.5–1.0 сек</span>
-          </div>
-        </div>
-        <!-- Выбор способа оплаты -->
-        <div class="task-card" style="margin-top: 8px; border: 1px solid rgba(255,255,255,0.12);">
-          <span class="input-label" style="margin-bottom: 12px; font-size: 10px; letter-spacing: 0.1em;">ВЫБЕРИТЕ СПОСОБ ОПЛАТЫ</span>
-          <div class="payment-methods-grid">
-            <div class="pay-method-pill active" id="pay-sbp" onclick="pickPayment('sbp', this)">
-              <span class="pay-icon">💳</span>
-              <span>Карта РФ / СБП</span>
-            </div>
-            <div class="pay-method-pill" id="pay-stars" onclick="pickPayment('stars', this)">
-              <span class="pay-icon">⭐</span>
-              <span>Telegram Stars</span>
-            </div>
-            <div class="pay-method-pill" id="pay-crypto" onclick="pickPayment('crypto', this)">
-              <span class="pay-icon">💎</span>
-              <span>USDT (TON/TRC20)</span>
-            </div>
-          </div>
-
-          <button class="btn-primary" id="btnPayAction" style="margin-top: 16px; background: linear-gradient(135deg, #10B981 0%, #059669 100%); color: #000; font-weight: 800; font-size: 13px;" onclick="executePayment()">
-            ⚡ ПРОДЛИТЬ YAR-PRO (1 490 ₽)
-          </button>
-        </div>
-
-        <!-- Реферальная программа -->
-        <div class="task-card" style="margin-top: 14px; background: rgba(18, 22, 28, 0.7);">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
-            <div>
-              <div style="font-family: var(--font-display); font-size: 13px; font-weight: 800; color: #FFF; text-transform: uppercase;">
-                🎁 ПРИГЛАСИ ДРУГА (+7 ДНЕЙ PRO)
-              </div>
-              <div style="font-size: 11px; color: var(--text-muted); margin-top: 3px;">
-                Поделитесь ссылкой. Когда друг запустит бота, вы оба получите +7 дней тарифа PRO бесплатно!
-              </div>
-            </div>
-          </div>
-
-          <div style="display: flex; gap: 8px; margin: 12px 0 8px;">
-            <input type="text" id="refLinkInput" class="input-field" style="margin: 0; height: 42px; font-size: 11px; font-family: var(--font-mono);" readonly value="https://t.me/yarscout_bot?start=ref_9041038">
-            <button class="btn-secondary" style="width: auto; height: 42px; padding: 0 16px; margin: 0; font-size: 10px;" onclick="copyReferralLink()">
-              📋 КОПИРОВАТЬ
+            <button class="btn btn-primary" id="openCreateTopBtn" type="submit">
+              Настроить поиск <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg>
             </button>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); padding-top: 6px;">
-            <span>Приглашено: <b style="color: #FFF;">2 друга</b></span>
-            <span style="color: var(--emerald);">Получено: <b>+14 дней</b></span>
-          </div>
+            <button class="quick-link" id="openLinkRadarBtn" type="button">Настроить по ссылке Avito</button>
+          </form>
         </div>
-      </div>
-    </div>
-
-    <!-- ТАБ 4: ПРОФИЛЬ (ТАКТИЧЕСКИЙ КИБЕР-HUD) -->
-    <div id="tab-profile" class="view-tab">
-      <div class="section-header">
-        <span class="section-title">Тактический терминал оператора</span>
-        <span class="counter-tag" id="hudDateTime">ONLINE</span>
-      </div>
-
-      <div class="profile-hud-grid">
-        <!-- ЛЕВАЯ КОЛОНКА: ПРОФИЛЬ, ПОДПИСКА И ЧЕРНЫЙ СПИСОК -->
-        <div class="hud-col">
-          <!-- 1. Идентификация и статус связи -->
-          <div class="identity-card">
-            <div class="user-profile-header">
-              <div class="user-avatar" id="profileAvatar">🦅</div>
-              <div class="user-details">
-                <div class="user-name">
-                  <span id="profileUsername">@yarscout_user</span>
-                  <span class="cut-badge" style="font-size: 8px; padding: 2px 6px;">PRO</span>
-                </div>
-                <div class="user-meta-id">
-                  ID: <span id="profileUserId">9041038600</span> · Клиент YarScout v0.1s
-                </div>
-              </div>
-            </div>
-
-            <div class="status-hud-row">
-              <div class="status-badge online">
-                <span class="pulse-dot"></span> СЕРВЕР: 12ms
-              </div>
-              <div class="status-badge online">
-                🛡 WAF: BYPASSED
-              </div>
-              <div class="status-badge">
-                🌐 RU-RESIDENTIAL #4
-              </div>
+        <section class="metrics" aria-label="Состояние поисков">
+          <div class="metrics-summary">
+            <h2>Состояние поисков</h2>
+            <p id="monitoringSummary">Загрузка статуса…</p>
+            <div class="quota" id="radarQuota" hidden>
+              <progress id="quotaMeter" aria-label="Занято мест" max="1" value="0"></progress>
+              <span id="quotaText"></span>
             </div>
           </div>
-
-          <!-- 2. 3D ИНТЕРАКТИВНАЯ КАРТА ПОДПИСКИ (3D FLIP CARD) -->
-          <div class="vip-card-perspective" id="vipCardWrap" onclick="flipVipCard()">
-            <div class="vip-card-inner" id="vipCardInner">
-              <!-- Лицевая сторона карты: BLACK OBSIDIAN TITANIUM KEYCARD -->
-              <div class="vip-card-front">
-                <div class="card-top-row">
-                  <div class="card-chip-wrap">
-                    <!-- Реалистичный платиновый микрочип -->
-                    <svg class="cyber-chip-svg" viewBox="0 0 44 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <rect width="44" height="32" rx="5" fill="url(#chipGrad)" stroke="rgba(255,255,255,0.4)" stroke-width="0.8"/>
-                      <path d="M0 11H14M0 21H14M30 11H44M30 21H44M16 0V10M28 0V10M16 22V32M28 22V32" stroke="#334155" stroke-width="0.8"/>
-                      <rect x="14" y="10" width="16" height="12" rx="2" fill="#0F172A" stroke="#94A3B8" stroke-width="0.6"/>
-                      <circle cx="22" cy="16" r="2.5" fill="#E2E8F0"/>
-                      <defs>
-                        <linearGradient id="chipGrad" x1="0" y1="0" x2="44" y2="32" gradientUnits="userSpaceOnUse">
-                          <stop stop-color="#E2E8F0"/>
-                          <stop offset="0.5" stop-color="#CBD5E1"/>
-                          <stop offset="1" stop-color="#94A3B8"/>
-                        </linearGradient>
-                      </defs>
-                    </svg>
-
-                    <!-- Бесконтактный символ NFC -->
-                    <svg class="card-nfc-wave" width="16" height="18" viewBox="0 0 16 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M2 13.5C4 11 4 7 2 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                      <path d="M6 15.5C9 12 9 6 6 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                      <path d="M10 17.5C14 13 14 5 10 0.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                    </svg>
-                  </div>
-
-                  <div class="card-brand-label">
-                    <span class="card-brand-title">YARSCOUT</span>
-                    <span class="card-tier-indicator">
-                      <span class="pulse-dot" style="width: 5px; height: 5px;"></span> PRO ACTIVE
-                    </span>
-                  </div>
-                </div>
-
-                <!-- Лазерный номер электронного пропуска -->
-                <div class="card-number-row">
-                  <span>YS-9041</span>
-                  <span>4802</span>
-                  <span>7719</span>
-                  <span>2026</span>
-                </div>
-
-                <div class="card-bottom-row">
-                  <div>
-                    <div class="card-holder-name">@yarscout_user</div>
-                    <div class="card-holder-sub">SNIPER OPERATOR ID: 90410386</div>
-                  </div>
-                  <div class="card-expiry-box">
-                    <div class="card-holder-sub">ОСТАЛОСЬ</div>
-                    <div class="card-expiry-val">48Ч 32М</div>
-                  </div>
-                </div>
-
-                <div class="card-flip-prompt">
-                  <span>↺ [ НАЖМИТЕ ДЛЯ СПЕЦИФИКАЦИИ ]</span>
-                </div>
-              </div>
-
-              <!-- Обратная сторона карты: CARBON SPEC TERMINAL -->
-              <div class="vip-card-back">
-                <div class="card-magstripe"></div>
-                <div class="card-back-content">
-                  <div class="card-cvv-strip">
-                    <span class="cvv-label">AUTH HASH: <b>0x9041F8...B41E</b></span>
-                    <span class="cvv-value">0.18s DETECT</span>
-                    <span style="font-size: 9.5px; color: var(--emerald); font-weight: 700;">TLS 1.3 SECURE</span>
-                  </div>
-
-                  <div class="card-specs-matrix">
-                    <div>● СЕТЬ: <b>RU-RESIDENTIAL #4 · PING 11ms</b></div>
-                    <div>● КАНАЛОВ: <b>15 / 15 АКТИВНЫХ ПОИСКОВ</b></div>
-                    <div>● СКОРОСТЬ: <b>3–5 СЕК ОПРОС · 100% WAF BYPASS</b></div>
-                    <div>● СТАТУС: <b style="color: var(--emerald);">АВТОНОМНЫЙ ПЕРЕХВАТ 24/7</b></div>
-                  </div>
-
-                  <button class="btn-primary" style="height: 38px; font-size: 11px; margin: 0; padding: 0;" onclick="event.stopPropagation(); switchTab('tab-subscription', document.querySelectorAll('.nav-item')[2]);">
-                    ⚡ УПРАВЛЕНИЕ ПОДПИСКОЙ И ТАРИФАМИ
-                  </button>
-                </div>
-              </div>
+          <dl class="metric-strip">
+            <div class="metric"><dt>Активные радары</dt><dd id="statActive">—</dd></div>
+            <div class="metric"><dt>В ленте</dt><dd id="statAlerts">—</dd></div>
+            <div class="metric"><dt>Интервал опроса</dt><dd id="statInterval">—</dd></div>
+            <div class="metric"><dt>Свободные места</dt><dd id="statAvailable">—</dd></div>
+          </dl>
+        </section>
+        <div class="columns">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Мои радары</h2>
+              <button
+                class="switch"
+                id="masterSwitch"
+                aria-label="Включить или выключить все радары"
+                disabled
+              ></button>
             </div>
-          </div>
-
-          <!-- 3. Черный список -->
-          <div class="task-card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <span class="input-label" style="margin: 0;">ЧЕРНЫЙ СПИСОК ПРОДАВЦОВ</span>
-              <span class="counter-tag" id="blacklistCountTag">3 продавца</span>
+            <div class="engine">
+              <i id="radarEngineDot"></i
+              ><span id="radarEngineText">Загрузка статуса…</span>
             </div>
-            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
-              Автоматическое скрытие нежелательных продавцов, ломбардов и перекупщиков.
-            </div>
-            <button class="btn-secondary" onclick="openBlacklistModal()">
-              🚫 СПИСОК И РЕДАКТИРОВАНИЕ
-            </button>
-          </div>
-        </div>
-
-        <!-- ПРАВАЯ КОЛОНКА: KPI МЕТРИКИ И АВТОМАТИЗАЦИЯ -->
-        <div class="hud-col">
-          <!-- 4. Сетка KPI телеметрии -->
-          <div class="kpi-grid">
-            <div class="kpi-card">
-              <div class="kpi-title">⚡ Активных поисков</div>
-              <div class="kpi-value" id="kpiSearches">3 <span style="font-size: 13px; color: var(--text-muted); font-weight: 400;">/ 10</span></div>
-              <div class="kpi-subtext">● Все в работе</div>
-            </div>
-
-            <div class="kpi-card">
-              <div class="kpi-title">🎯 Найдено лотов</div>
-              <div class="kpi-value" id="kpiLots">48</div>
-              <div class="kpi-subtext">🔥 +14 за сегодня</div>
-            </div>
-
-            <div class="kpi-card">
-              <div class="kpi-title">⏱ Скорость чека</div>
-              <div class="kpi-value" id="kpiLatency">0.8<span style="font-size: 13px; color: var(--text-muted); font-weight: 400;">с</span></div>
-              <div class="kpi-subtext">⚡ Мгновенный пуш</div>
-            </div>
-
-            <div class="kpi-card">
-              <div class="kpi-title">🛡 Отсеяно спама</div>
-              <div class="kpi-value" id="kpiFiltered">142</div>
-              <div class="kpi-subtext">🚫 Скупки и дубли</div>
-            </div>
-          </div>
-
-          <!-- 5. Автоматизация и фильтры уведомлений -->
-          <div class="task-card">
-            <div style="font-family: var(--font-display); font-size: 13px; font-weight: 800; text-transform: uppercase; margin-bottom: 10px;">
-              АВТОМАТИЗАЦИЯ И АЛЕРТЫ
-            </div>
-
-            <div class="setting-item-row">
-              <div class="setting-text-col">
-                <span class="setting-title">Только горячие скидки (>20%)</span>
-                <span class="setting-desc">Отправлять пуши только на лоты с ценой ниже рыночной.</span>
-              </div>
-              <div class="toggle-switch on" id="toggleHotLots" onclick="toggleSetting('hotLots', this)">
-                <div class="toggle-handle"></div>
-              </div>
-            </div>
-
-            <div class="setting-item-row">
-              <div class="setting-text-col">
-                <span class="setting-title">Авто-бан сетевых скупщиков</span>
-                <span class="setting-desc">Исключать объявления комиссионок, ломбардов и сетей.</span>
-              </div>
-              <div class="toggle-switch on" id="toggleAutoBlock" onclick="toggleSetting('autoBlock', this)">
-                <div class="toggle-handle"></div>
-              </div>
-            </div>
-
-            <div class="setting-item-row">
-              <div class="setting-text-col">
-                <span class="setting-title">Релей в командный канал</span>
-                <span class="setting-desc">Дублировать новые лоты в закрытый Telegram-канал.</span>
-              </div>
-              <div class="toggle-switch" id="toggleRelay" onclick="toggleSetting('relay', this)">
-                <div class="toggle-handle"></div>
-              </div>
-            </div>
-
-            <!-- Поле ввода ID канала -->
-            <div id="channelInputBox" style="display: none; padding-top: 10px;">
-              <label class="input-label" style="font-size: 10px;">ID канала / чата в Telegram:</label>
-              <input type="text" id="inputChannelId" class="input-field" style="height: 38px; font-size: 12px; margin-bottom: 8px;" placeholder="-1001928374650" oninput="saveChannelId(this.value)">
-              <button class="btn-secondary" style="height: 34px; font-size: 10px;" onclick="testChannelRelay()">
-                📡 ТЕСТ ОТПРАВКИ В КАНАЛ
+            <div id="radarList" aria-live="polite"></div>
+          </section>
+          <section class="panel presets">
+            <div class="panel-head"><h2>Шаблоны поиска</h2></div>
+            <div>
+              <button
+                class="preset-pill"
+                data-query="iPhone 15 Pro"
+                data-name="iPhone 15 Pro"
+                data-pmax="75000"
+              >
+                <span class="preset-icon"
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="#i-phone" /></svg></span
+                ><span><b>iPhone 15 Pro</b><small>до 75 000 ₽</small></span
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-arrow" />
+                </svg></button
+              ><button
+                class="preset-pill"
+                data-query="PS5 Slim"
+                data-name="PlayStation 5 Slim"
+                data-pmax="42000"
+              >
+                <span class="preset-icon"
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="#i-game" /></svg></span
+                ><span><b>PlayStation 5 Slim</b><small>до 42 000 ₽</small></span
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-arrow" />
+                </svg></button
+              ><button
+                class="preset-pill"
+                data-query="RTX 4070"
+                data-name="GeForce RTX 4070"
+                data-pmax="65000"
+              >
+                <span class="preset-icon"
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="#i-gpu" /></svg></span
+                ><span><b>GeForce RTX 4070</b><small>до 65 000 ₽</small></span
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-arrow" />
+                </svg></button
+              ><button
+                class="preset-pill"
+                data-query="MacBook Pro M3"
+                data-name="MacBook Pro M3"
+                data-pmax="145000"
+              >
+                <span class="preset-icon"
+                  ><svg class="icon" aria-hidden="true">
+                    <use href="#i-laptop" /></svg></span
+                ><span><b>MacBook Pro M3</b><small>до 145 000 ₽</small></span
+                ><svg class="icon" aria-hidden="true">
+                  <use href="#i-arrow" />
+                </svg>
               </button>
             </div>
-
-            <div class="setting-item-row">
-              <div class="setting-text-col">
-                <span class="setting-title">Ночной режим тишины</span>
-                <span class="setting-desc">Уведомления с 23:00 до 08:00 приходят без звука.</span>
-              </div>
-              <div class="toggle-switch" id="toggleNightMode" onclick="toggleSetting('nightMode', this)">
-                <div class="toggle-handle"></div>
-              </div>
-            </div>
+          </section>
+        </div>
+        <section class="panel" id="testPreviewSection" style="display: none">
+          <div class="panel-head">
+            <h2 id="testPreviewTitle">Проверка выдачи</h2>
+            <button class="btn" id="closeTestPreviewBtn">Скрыть</button>
           </div>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- Модальное окно создания поиска: Конструктор + Импорт ссылки -->
-  <div class="modal-overlay" id="addModal" onclick="closeAddModal(event)">
-    <div class="modal-sheet" onclick="event.stopPropagation()">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
-        <div>
-          <span style="font-family: var(--font-display); font-size: 15px; font-weight: 800; text-transform: uppercase;">
-            НОВЫЙ РАДАР МОНИТОРИНГА
-          </span>
-          <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
-            Создайте задачу перехвата без перехода на Авито
-          </div>
-        </div>
-        <span style="cursor: pointer; font-size: 22px; color: var(--text-muted); line-height: 1;" onclick="closeAddModal()">&times;</span>
-      </div>
-
-      <!-- Вкладки: Конструктор vs Ссылка -->
-      <div class="modal-tab-nav">
-        <button type="button" class="modal-tab-btn active" id="modalTabBuilderBtn" onclick="switchModalTab('builder')">
-          ⚡ Конструктор
-        </button>
-        <button type="button" class="modal-tab-btn" id="modalTabLinkBtn" onclick="switchModalTab('link')">
-          🔗 По ссылке Авито
-        </button>
-      </div>
-
-      <!-- ВКЛАДКА 1: Конструктор -->
-      <div id="modalTabBuilderContent">
-        <label class="input-label">Что перехватывать (Модель / Товар)</label>
-        <input type="text" id="modalSearchQuery" class="input-field" placeholder="Например: iPhone 15 Pro, RTX 4070, PS5 Slim..." style="margin-bottom: 8px;">
-
-        <div class="modal-chips-row" style="margin-bottom: 14px;">
-          <span class="modal-chip-btn" onclick="quickFillQuery('iPhone 15 Pro 128Gb')">iPhone 15 Pro</span>
-          <span class="modal-chip-btn" onclick="quickFillQuery('Sony PlayStation 5 Slim')">PS5 Slim</span>
-          <span class="modal-chip-btn" onclick="quickFillQuery('GeForce RTX 4070')">RTX 4070</span>
-          <span class="modal-chip-btn" onclick="quickFillQuery('MacBook Pro M3')">MacBook M3</span>
-          <span class="modal-chip-btn" onclick="quickFillQuery('Dyson Airwrap')">Dyson</span>
-        </div>
-
-        <label class="input-label">Категория</label>
-        <div class="modal-chips-row" id="categoryChips">
-          <span class="modal-chip-btn selected" data-cat="Любая" onclick="selectCategoryChip(this)">📦 Любая</span>
-          <span class="modal-chip-btn" data-cat="Телефоны" onclick="selectCategoryChip(this)">📱 Смартфоны</span>
-          <span class="modal-chip-btn" data-cat="Приставки" onclick="selectCategoryChip(this)">🎮 Консоли</span>
-          <span class="modal-chip-btn" data-cat="Комплектующие" onclick="selectCategoryChip(this)">⚡ Комплектующие</span>
-          <span class="modal-chip-btn" data-cat="Ноутбуки" onclick="selectCategoryChip(this)">💻 Ноутбуки</span>
-          <span class="modal-chip-btn" data-cat="Авто" onclick="selectCategoryChip(this)">🚗 Авто</span>
-        </div>
-
-        <label class="input-label">Город / Гео</label>
-        <div class="modal-chips-row" id="cityChips">
-          <span class="modal-chip-btn selected" data-city="Вся Россия" onclick="selectCityChip(this)">📍 Вся Россия</span>
-          <span class="modal-chip-btn" data-city="Москва" onclick="selectCityChip(this)">Москва</span>
-          <span class="modal-chip-btn" data-city="Санкт-Петербург" onclick="selectCityChip(this)">СПб</span>
-          <span class="modal-chip-btn" data-city="Казань" onclick="selectCityChip(this)">Казань</span>
-          <span class="modal-chip-btn" data-city="Екатеринбург" onclick="selectCityChip(this)">Екб</span>
-          <span class="modal-chip-btn" data-city="Краснодар" onclick="selectCityChip(this)">Краснодар</span>
-        </div>
-        <input type="text" id="modalCustomCity" class="input-field" placeholder="Или введите другой город..." style="height: 40px; font-size: 13px; margin-top: -6px;">
-
-        <label class="input-label">Бюджет (Цена ₽)</label>
-        <div class="price-range-grid">
-          <input type="number" id="modalPriceMin" class="input-field" placeholder="От 0 ₽">
-          <input type="number" id="modalPriceMax" class="input-field" placeholder="До, ₽ (напр. 85 000)">
-        </div>
-
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding: 12px 14px; background: rgba(24, 24, 32, 0.85); border: 1px solid var(--border); border-radius: 12px;">
-          <div>
-            <div style="font-size: 13px; font-weight: 600; color: #FFF;">👤 Только частные продавцы</div>
-            <div style="font-size: 11px; color: var(--text-muted); margin-top: 1px;">Отсекает коммерческие ломбарды и скупки</div>
-          </div>
-          <div class="toggle-switch on" id="modalPrivateOnlyToggle" onclick="this.classList.toggle('on')">
-            <div class="toggle-handle"></div>
-          </div>
-        </div>
-
-        <label class="input-label">Фильтры перекупа (минус-слова в 1 клик)</label>
-        <div class="modal-chips-row" id="minusWordChips">
-          <span class="modal-minus-chip active" onclick="this.classList.toggle('active')" data-word="копия">🚫 -копия</span>
-          <span class="modal-minus-chip active" onclick="this.classList.toggle('active')" data-word="разбит">🚫 -разбит</span>
-          <span class="modal-minus-chip active" onclick="this.classList.toggle('active')" data-word="дефект">🚫 -дефект</span>
-          <span class="modal-minus-chip active" onclick="this.classList.toggle('active')" data-word="запчасти">🚫 -запчасти</span>
-          <span class="modal-minus-chip" onclick="this.classList.toggle('active')" data-word="аренда">🚫 -аренда</span>
-          <span class="modal-minus-chip" onclick="this.classList.toggle('active')" data-word="бан">🚫 -бан</span>
-        </div>
-        <input type="text" id="modalExtraMinusWords" class="input-field" placeholder="Свои минус-слова (через запятую)" style="height: 40px; font-size: 13px;">
-
-        <button class="btn-primary" onclick="createSearchFromBuilder()">
-          ⚡ ЗАПУСТИТЬ РАДАР (0.18s ОПРОС)
-        </button>
-      </div>
-
-      <!-- ВКЛАДКА 2: По ссылке с Авито -->
-      <div id="modalTabLinkContent" style="display: none;">
-        <div style="padding: 12px; background: rgba(255, 255, 255, 0.04); border-radius: 10px; border: 1px solid var(--border); font-size: 12px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.45;">
-          💡 <b>Опция для профи:</b> если вы уже настроили сложный поиск на Авито со специфическими чекбоксами, просто вставьте ссылку — скаут автоматически распознает модель, город и диапазон цен.
-        </div>
-
-        <label class="input-label">Ссылка с фильтрами Авито</label>
-        <input type="text" id="modalAvitoUrlInput" class="input-field" placeholder="https://www.avito.ru/moskva/telefony/apple..." oninput="handleAvitoUrlInput()">
-
-        <div id="avitoLinkPreviewBox" style="display: none; padding: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 10px; font-size: 12px; margin-bottom: 16px;">
-          <div style="font-weight: 700; color: var(--emerald); margin-bottom: 4px;">✅ Ссылка распознана:</div>
-          <div id="avitoLinkParsedInfo" style="color: #FFFFFF; font-size: 12px;"></div>
-        </div>
-
-        <label class="input-label">Название задачи</label>
-        <input type="text" id="modalLinkTaskName" class="input-field" placeholder="Например: iPhone 15 Москва">
-
-        <button class="btn-primary" onclick="createSearchFromLink()">
-          ⚡ ИМПОРТИРОВАТЬ И ЗАПУСТИТЬ
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Модальное окно тарифов -->
-  <div class="modal-overlay" id="tariffModal" onclick="closeTariffModal(event)">
-    <div class="modal-sheet" onclick="event.stopPropagation()">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
-        <span style="font-family: var(--font-display); font-size: 15px; font-weight: 800; text-transform: uppercase;">
-          ТАРИФЫ И ПОДПИСКА
-        </span>
-        <span style="cursor: pointer; font-size: 22px; color: var(--text-muted);" onclick="closeTariffModal()">&times;</span>
-      </div>
-
-      <!-- План 1: Пробный на 2 дня -->
-      <div class="tariff-plan-card" id="tariffCard-START" onclick="pickTariff('START')">
-        <div>
-          <div style="font-family: var(--font-display); font-size: 13px; font-weight: 700; color: #FFF;">TRIAL · 2 ДНЯ</div>
-          <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">10 поисков · 4-5 сек опрос · Тест-драйв в Telegram</div>
-        </div>
-        <span class="counter-tag" style="color: var(--emerald);">0 ₽ (2 дня)</span>
-      </div>
-
-      <!-- План 2: PRO (Активен) -->
-      <div class="tariff-plan-card current" id="tariffCard-PRO" onclick="pickTariff('PRO')">
-        <div>
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="font-family: var(--font-display); font-size: 14px; font-weight: 800; color: #FFF;">YAR-PRO</span>
-            <span class="cut-badge" style="font-size: 8px; padding: 2px 6px; background: var(--emerald); color: #000;">АКТИВЕН</span>
-          </div>
-          <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">15 поисков · 3-5 сек интервал · HD фото · WAF обход</div>
-        </div>
-        <span style="font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: #FFF;">1 490 ₽/мес</span>
-      </div>
-
-      <!-- План 3: Ultra Sniper -->
-      <div class="tariff-plan-card" id="tariffCard-ULTRA" onclick="pickTariff('ULTRA')">
-        <div>
-          <div style="font-family: var(--font-display); font-size: 14px; font-weight: 800; color: #FFF;">ULTRA SNIPER</div>
-          <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Суб-секундный перехват (0.5-1.0с) · Выделенные прокси · 5 мест</div>
-        </div>
-        <span style="font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: #FFF;">3 990 ₽/мес</span>
-      </div>
-
-      <button class="btn-primary" id="btnSelectTariff" style="margin-top: 14px;" onclick="confirmTariffPlan()">
-        ⚡ ПРОДЛИТЬ YAR-PRO (1 490 ₽)
-      </button>
-    </div>
-  </div>
-
-  <!-- Модальное окно черного списка -->
-  <div class="modal-overlay" id="blacklistModal" onclick="closeBlacklistModal(event)">
-    <div class="modal-sheet" onclick="event.stopPropagation()">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
-        <span style="font-family: var(--font-display); font-size: 15px; font-weight: 800; text-transform: uppercase;">
-          ЧЕРНЫЙ СПИСОК ПРОДАВЦОВ
-        </span>
-        <span style="cursor: pointer; font-size: 22px; color: var(--text-muted);" onclick="closeBlacklistModal()">&times;</span>
-      </div>
-
-      <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-        <input type="text" id="newBlockSellerInput" class="input-field" style="margin: 0; height: 44px;" placeholder="Имя продавца или ID на Авито" onkeydown="if(event.key==='Enter') addSellerToBlacklist()">
-        <button class="btn-primary" style="width: 44px; height: 44px; flex-shrink: 0; margin: 0; padding: 0; font-size: 20px;" onclick="addSellerToBlacklist()">+</button>
-      </div>
-
-      <div id="blacklistContainer">
-        <!-- Генерируется из JS -->
-      </div>
-    </div>
-  </div>
-
-  <!-- Нижняя панель навигации (4 вкладки) -->
-  <div class="bottom-nav">
-    <div class="nav-item active" onclick="switchTab('tab-searches', this)">
-      <div class="nav-icon">⚡</div>
-      <span>Поиски</span>
-    </div>
-    <div class="nav-item" onclick="switchTab('tab-feed', this)">
-      <div class="nav-icon">📡</div>
-      <span>Радар</span>
-    </div>
-    <div class="nav-item" onclick="switchTab('tab-subscription', this)">
-      <div class="nav-icon">💎</div>
-      <span>Тарифы</span>
-    </div>
-    <div class="nav-item" onclick="switchTab('tab-profile', this)">
-      <div class="nav-icon">👤</div>
-      <span>Профиль</span>
-    </div>
-  </div>
-
-  <!-- ========================================== -->
-  <!-- WebGL Chrome Arcs Fullscreen Engine -->
-  <!-- ========================================== -->
-  <script>
-    const REF_W = 1179, REF_H = 1967;
-    const VIEW_X = 590, VIEW_Y = 984;
-    const LOOP = 16, TAU = Math.PI * 2;
-    const SWAY = 16, PULL = 0.25;
-
-    const VERT = `attribute vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
-
-    const FRAG = `
-precision highp float;
-uniform vec2 uRes;
-uniform vec4 uView;
-uniform vec3 uMotion;
-uniform mat3 uTint;
-uniform float uSeed;
-
-const vec2 C = vec2(3777.39, 2674.21);
-const float R0 = 6657.9;
-const float D1 = 2264.66;
-const float LNQ = 0.0670042;
-
-float sq(float x) { return x * x; }
-const float CORE = 0.24;
-const vec2 TAIL_R = vec2(0.40033, 0.33513);
-const vec2 TAIL_G = vec2(0.38067, 0.32096);
-const vec2 TAIL_B = vec2(0.35736, 0.32278);
-const float BLOOM = 0.90;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-
-float nudge(vec2 p) {
-  vec2 q = clamp(p, vec2(0.0), vec2(${REF_W}.0, ${REF_H}.0)) / 1000.0 - vec2(0.6, 1.0);
-  float X = q.x, Y = q.y;
-  return -0.01066 + Y * (-0.0588 + Y * (0.02479 + Y * 0.12054))
-    + X * (0.00943 + Y * (0.08212 + Y * 0.05649)) + X * X * (0.06149 - 0.00377 * Y) - 0.01411 * X * X * X;
-}
-
-float envelope(vec2 q, float a, float bx, float by, float bxx, float byy, float bxy, float cap) {
-  return exp(min(a + bx * q.x + by * q.y + bxx * q.x * q.x + byy * q.y * q.y + bxy * q.x * q.y, cap));
-}
-
-vec2 meet(float ra, float x0, float sx) {
-  float A = x0 - 1000.0 * sx - C.x;
-  float a = sx * sx + 1.0, b = 2.0 * (A * sx - C.y), c = A * A + C.y * C.y - ra * ra;
-  float y = (-b - sqrt(max(b * b - 4.0 * a * c, 0.0))) / (2.0 * a);
-  return vec2(atan(y - C.y, x0 + sx * (y - 1000.0) - C.x), y);
-}
-
-float radius(float k) { return R0 - D1 * exp(LNQ * (k - 1.0)); }
-
-float lobe(float d, float outer, float inner) {
-  return 1.0 * exp(-sq(d / CORE)) + 0.31106 * exp(-abs(d) / (d > 0.0 ? outer : inner));
-}
-vec3 sheen(float phi) {
-  return vec3(
-    16.614 * lobe(phi - 0.11247, TAIL_R.x, TAIL_R.y),
-    16.018 * lobe(phi + 0.040111, TAIL_G.x, TAIL_G.y),
-    16.169 * lobe(phi + 0.17831, TAIL_B.x, TAIL_B.y));
-}
-
-vec3 band(float kp, float t, float th, float r, float w, float aa, vec4 env) {
-  float m = uView.w, flow = uMotion.x;
-  float kc = 4.5 + (kp + 0.5 - flow - 4.5) / m;
-  float crest = 0.46263 + 0.070742 * (kc - 4.0) - 0.0040818 * (degrees(th) + 150.0);
-  float spread = t < crest ? max(0.38553 - 0.071703 * (kc - 4.0), 0.03) : 0.12301;
-  vec3 col = vec3(env.x * exp(-sq((t - crest) / spread)));
-  col += env.y * exp(-sq((1.0 - t) / 0.16965)) * vec3(0.55, 0.7, 1.0);
-
-  float t0 = 0.26151 + 0.032207 * (kc - 4.5);
-  float ta = meet(radius(4.5 + (kp + t0 - flow - 4.5) / m), 536.54 + uMotion.y, 0.014062).x;
-  float u = (th - ta) * r / w;
-  float dt = t - t0;
-  float bend = dt < 0.0 ? 8.3036 : 3.5178 - 0.021064 * (kc - 4.5);
-  float phi = (-u + bend * dt * dt - 0.37954) * (1.0471 - 0.14429 * (kc - 4.5));
-  col += uTint * (sheen(phi) * 0.40) * env.w;
-  col += BLOOM * env.w * exp(-sq((phi - 0.12) / 0.42) - sq(dt / 0.2)) * vec3(0.95, 0.90, 0.82) * 0.55;
-
-  float rw = sqrt(0.000144 + aa * aa * 0.35);
-  float prof = 0.012 / rw * exp(-sq(t / rw));
-  if (prof > 1e-4) {
-    float rk = radius(4.5 + (kp - flow - 4.5) / m);
-    vec2 g = meet(rk, 613.43 + uMotion.y, 0.0);
-    float s = (th - g.x) * rk;
-    float hl = max(137.51 + 0.37297 * (g.y - 1000.0), 10.0);
-    float o = -s - hl, i = s - hl;
-    vec3 glint = exp(-max(max(vec3(o - 20.938, o, o + 31.302), vec3(i + 20.938, i, i - 31.302)), 0.0) / 76.225);
-    col += prof * (vec3(env.z * 0.5) + uTint * (10.0 * env.w * glint));
-  }
-  return col;
-}
-
-vec3 encode(vec3 c) {
-  c = clamp(c, 0.0, 1.0);
-  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-}
-
-void main() {
-  vec2 fc = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
-  vec2 p = uView.xy + (fc - 0.5 * uRes) * uView.z;
-  vec2 d = p - C;
-  float r = length(d);
-  float th = atan(d.y, d.x);
-  float gap = max(R0 - r, 1.0);
-  float m = uView.w;
-  float K = 4.5 + (1.0 + log(gap / D1) / LNQ + nudge(p) - 4.5) * m + uMotion.x;
-  float w = gap * LNQ / m;
-  float aa = uView.z / w;
-
-  vec2 q = clamp(p, vec2(0.0), vec2(${REF_W}.0, ${REF_H}.0)) / 1000.0 - vec2(0.6, 1.0);
-  float origBody = envelope(q, -3.7092, 2.4996, -4.3156, -4.975, -1.6414, 0.77581, 0.5);
-  float leftBoost = smoothstep(0.4, -0.6, q.x) * 0.24 * exp(-2.2 * q.y * q.y);
-  float body = max(origBody, leftBoost);
-
-  float origZ = envelope(q, -9.7404, 26.18, -13.223, -19.901, -6.2186, 16.602, 1.0);
-  float envZ = max(origZ, smoothstep(0.3, -0.6, q.x) * 0.10);
-
-  float origW = envelope(q, -1.8032, -1.5862, -0.34234, -12.467, -1.9718, 7.467, 1.0);
-  float envW = max(origW, smoothstep(0.3, -0.6, q.x) * 0.12) * uMotion.z;
-
-  vec4 env = vec4(
-    body,
-    min(sqrt(body) * exp(-2.9914), 1.65),
-    envZ,
-    envW
-  );
-
-  float kp = floor(K);
-  float t = K - kp;
-  vec3 col = band(kp, t, th, r, w, aa, env);
-  if (t < aa * 0.5) col = mix(band(kp - 1.0, t + 1.0, th, r, w, aa, env), col, 0.5 + t / aa);
-  else if (t > 1.0 - aa * 0.5) col = mix(band(kp + 1.0, t - 1.0, th, r, w, aa, env), col, 0.5 + (1.0 - t) / aa);
-
-  col = encode(1.0 - exp(-col * 0.46));
-  vec2 uv = gl_FragCoord.xy / uRes.xy;
-  float vig = smoothstep(1.3, 0.2, length(uv - 0.5) * 1.35);
-  col *= mix(0.70, 1.0, vig);
-  col += (hash(fc + uSeed) - 0.5) * (2.2 / 255.0);
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-}
-`;
-
-    function initGlobalChromeArcs() {
-      const canvas = document.getElementById('chromeArcsCanvasGlobal');
-      if (!canvas) return;
-
-      const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false });
-      if (!gl) return;
-
-      function compile(type, src) {
-        const s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        return s;
-      }
-
-      const prog = gl.createProgram();
-      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
-      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
-      gl.linkProgram(prog);
-      gl.useProgram(prog);
-
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      const loc = gl.getAttribLocation(prog, "aPos");
-      gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-      const u = (n) => gl.getUniformLocation(prog, n);
-      const uRes = u("uRes"), uView = u("uView"), uMotion = u("uMotion"), uTint = u("uTint"), uSeed = u("uSeed");
-
-      gl.uniformMatrix3fv(uTint, false, new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]));
-
-      let scaleVal = 1;
-      function viewScale(w, h) {
-        const aspect = w / Math.max(h, 1);
-        return aspect >= 1 ? (REF_W * Math.sqrt(aspect)) / w : REF_W / w;
-      }
-
-      let cw = 0, ch = 0, ref = 1;
-      function resize() {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        cw = Math.max(1, Math.round(w * dpr));
-        ch = Math.max(1, Math.round(h * dpr));
-        if (canvas.width !== cw || canvas.height !== ch) {
-          canvas.width = cw;
-          canvas.height = ch;
-        }
-        scaleVal = viewScale(w, h);
-        ref = (scaleVal * w) / cw;
-        gl.viewport(0, 0, cw, ch);
-      }
-      window.addEventListener('resize', resize);
-      resize();
-
-      const pointer = { x: 537, on: 0 };
-      const shift = { x: 0, v: 0 };
-      const hover = { x: 0, v: 0 };
-
-      function step(s, target, dt, omega) {
-        const f = 1 + 2 * dt * omega;
-        const oo = omega * omega;
-        const det = 1 / (f + dt * dt * oo);
-        const x = (f * s.x + dt * s.v + dt * dt * oo * target) * det;
-        s.v = (s.v + dt * oo * (target - s.x)) * det;
-        s.x = x;
-      }
-
-      // Отслеживание курсора/пальца по всему экрану
-      window.addEventListener('pointermove', (e) => {
-        pointer.x = VIEW_X + (e.clientX - window.innerWidth / 2) * scaleVal;
-        pointer.on = 1;
-      });
-
-      window.addEventListener('pointerleave', () => {
-        pointer.on = 0;
-      });
-
-      let last = -1, clock = 0;
-      const start = performance.now();
-
-      function render(now) {
-        const dt = last < 0 ? 0 : Math.min(Math.max(now - last, 0) / 1000, 1 / 20);
-        last = now;
-        clock = ((now - start) / 1000) * 1.0;
-        const lap = (((clock / LOOP) % 1) + 1) % 1;
-
-        step(shift, pointer.on ? (pointer.x - 537) * PULL : 0, dt, 4);
-        step(hover, pointer.on, dt, 5);
-        const sway = SWAY * Math.sin(TAU * lap);
-
-        gl.uniform2f(uRes, cw, ch);
-        gl.uniform4f(uView, VIEW_X, VIEW_Y, ref, 0.95);
-        gl.uniform3f(uMotion, lap, sway + shift.x, 1.0 * (1 + 0.08 * Math.max(hover.x, 0)));
-        gl.uniform1f(uSeed, Math.floor(clock * 30) % 97);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-
-        requestAnimationFrame(render);
-      }
-      requestAnimationFrame(render);
-    }
-
-    window.addEventListener('DOMContentLoaded', initGlobalChromeArcs);
-  </script>
-
-  <script>
-    // Инициализация Telegram WebApp
-    if (window.Telegram && window.Telegram.WebApp) {
-      const tg = window.Telegram.WebApp;
-      tg.ready();
-      tg.expand();
-      try {
-        tg.setHeaderColor('#000000');
-        tg.setBackgroundColor('#000000');
-      } catch(e) {}
-    }
-
-    function haptic(type = 'light') {
-      try {
-        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback) {
-          if (type === 'success' || type === 'warning' || type === 'error') {
-            window.Telegram.WebApp.HapticFeedback.notificationOccurred(type);
-          } else {
-            window.Telegram.WebApp.HapticFeedback.impactOccurred(type);
-          }
-        }
-      } catch(e) {}
-    }
-
-    function switchTab(tabId, el) {
-      haptic('medium');
-      document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
-      document.getElementById(tabId).classList.add('active');
-      el.classList.add('active');
-    }
-
-    function toggleTask(switchEl, taskId) {
-      haptic('light');
-      switchEl.classList.toggle('on');
-      const card = document.getElementById(`card-${taskId}`);
-      if (switchEl.classList.contains('on')) {
-        card.classList.add('active');
-      } else {
-        card.classList.remove('active');
-      }
-    }
-
-    /* ============================================== */
-    /* УПРАВЛЕНИЕ ЗАДАЧАМИ МОНИТОРИНГА И РАДАРАМИ */
-    /* ============================================== */
-    const DEFAULT_TASKS = [
-      {
-        id: 1,
-        name: "iPhone 15 Pro 128Gb Казань",
-        active: true,
-        privateOnly: true,
-        priceMin: 60000,
-        priceMax: 90000,
-        city: "Казань",
-        category: "Телефоны",
-        minusWords: ["копия", "запчасти"],
-        interval: "каждые 3 с",
-        todayLots: 14
-      },
-      {
-        id: 2,
-        name: "Sony PlayStation 5 Slim Москва",
-        active: true,
-        privateOnly: true,
-        priceMin: 0,
-        priceMax: 45000,
-        city: "Москва",
-        category: "Приставки",
-        minusWords: ["бан", "аренда"],
-        interval: "каждые 5 с",
-        todayLots: 6
-      },
-      {
-        id: 3,
-        name: "BMW 3 серия G20 от 2020г",
-        active: false,
-        privateOnly: false,
-        priceMin: 0,
-        priceMax: 3500000,
-        city: "Вся Россия",
-        category: "Авто",
-        minusWords: [],
-        interval: "каждые 10 с",
-        todayLots: 0
-      }
-    ];
-
-    const PRESETS_DATA = [
-      {
-        id: "preset-iphone",
-        icon: "📱",
-        title: "iPhone 15 / 16 Pro ниже рынка",
-        desc: "Москва · Казань · До 85 000 ₽ · Частники · Без копий и брака",
-        task: {
-          name: "iPhone 15/16 Pro (Ниже рынка)",
-          city: "Москва",
-          category: "Телефоны",
-          privateOnly: true,
-          priceMin: 45000,
-          priceMax: 85000,
-          minusWords: ["копия", "разбит", "запчасти", "дефект"]
-        }
-      },
-      {
-        id: "preset-ps5",
-        icon: "🎮",
-        title: "PlayStation 5 Slim с приводом",
-        desc: "Вся Россия · До 42 000 ₽ · Частники · Без бана и аренды",
-        task: {
-          name: "PS5 Slim с приводом (Вся РФ)",
-          city: "Вся Россия",
-          category: "Приставки",
-          privateOnly: true,
-          priceMin: 25000,
-          priceMax: 42000,
-          minusWords: ["бан", "аренда", "заблокирован"]
-        }
-      },
-      {
-        id: "preset-gpu",
-        icon: "⚡",
-        title: "GeForce RTX 4070 / 4080",
-        desc: "Москва / СПб · До 95 000 ₽ · Частники · Чек/Гарантия",
-        task: {
-          name: "RTX 4070 / 4080 (Мск/СПб)",
-          city: "Москва",
-          category: "Комплектующие",
-          privateOnly: true,
-          priceMin: 40000,
-          priceMax: 95000,
-          minusWords: ["майнинг", "дефект", "артефакты", "прогрев"]
-        }
-      },
-      {
-        id: "preset-macbook",
-        icon: "💻",
-        title: "MacBook Pro 14/16\" M-серия",
-        desc: "Вся Россия · До 140 000 ₽ · Частники · АКБ от 90%",
-        task: {
-          name: "MacBook Pro M-серия (Вся РФ)",
-          city: "Вся Россия",
-          category: "Ноутбуки",
-          privateOnly: true,
-          priceMin: 70000,
-          priceMax: 140000,
-          minusWords: ["мдф", "mdf", "пароль", "запчасти", "icloud"]
-        }
-      }
-    ];
-
-    let tasksData = [];
-    try {
-      const savedTasks = localStorage.getItem('yarscout_tasks');
-      if (savedTasks) {
-        tasksData = JSON.parse(savedTasks);
-      } else {
-        tasksData = [...DEFAULT_TASKS];
-      }
-    } catch(e) {
-      tasksData = [...DEFAULT_TASKS];
-    }
-
-    function saveTasksToStorage() {
-      try {
-        localStorage.setItem('yarscout_tasks', JSON.stringify(tasksData));
-      } catch(e) {}
-    }
-
-    function renderTasks() {
-      const container = document.getElementById('tasksContainer');
-      const counterEl = document.getElementById('tasks-count');
-      if (!container) return;
-
-      const activeCount = tasksData.filter(t => t.active).length;
-      if (counterEl) {
-        counterEl.innerText = `${activeCount} активно`;
-      }
-
-      if (tasksData.length === 0) {
-        container.innerHTML = `
-          <div style="background: rgba(14, 16, 24, 0.7); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 18px; padding: 22px 18px; margin-bottom: 14px; text-align: center;">
-            <div style="font-family: var(--font-mono); font-size: 10px; color: var(--emerald); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 6px;">
-              ● СНАЙПЕР ГОТОВ К ЗАХВАТУ ЦЕЛИ
-            </div>
-            <div style="font-family: var(--font-display); font-size: 15px; font-weight: 800; color: #FFFFFF; margin-bottom: 4px;">
-              Запустите радар в 1 клик
-            </div>
-            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">
-              Выберите готовую мишень с отсевом перекупов или настройте свою
-            </div>
-
-            <div class="quick-target-grid">
-              <div class="quick-target-card" onclick="applyPreset(0)">
-                <div class="quick-target-icon">📱</div>
-                <div class="quick-target-name">iPhone 15/16 Pro</div>
-                <div class="quick-target-price">до 75 000 ₽</div>
-              </div>
-              <div class="quick-target-card" onclick="applyPreset(1)">
-                <div class="quick-target-icon">🎮</div>
-                <div class="quick-target-name">PS5 Slim</div>
-                <div class="quick-target-price">до 38 000 ₽</div>
-              </div>
-              <div class="quick-target-card" onclick="applyPreset(2)">
-                <div class="quick-target-icon">⚡</div>
-                <div class="quick-target-name">RTX 4070 / 4080</div>
-                <div class="quick-target-price">до 65 000 ₽</div>
-              </div>
-            </div>
-
-            <button class="btn-primary" style="margin-top: 14px; width: 100%;" onclick="openAddModal()">
-              + СОБСТВЕННЫЙ ФИЛЬТР ПОИСКА
+          <p id="testPreviewSub"></p>
+          <div id="testPreviewList"></div>
+        </section>
+      </section>
+      <section class="view" id="feed" hidden>
+        <div class="edition-head"><h1>Лента находок</h1>
+            <button class="btn" id="refreshStateBtn">
+              <svg class="icon" aria-hidden="true">
+                <use href="#i-refresh" /></svg
+              >Обновить
             </button>
           </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = tasksData.map(t => {
-        const chipsHtml = [];
-        if (t.privateOnly) {
-          chipsHtml.push(`<span class="chip highlight">👤 Частники</span>`);
-        } else {
-          chipsHtml.push(`<span class="chip">🏪 Все продавцы</span>`);
-        }
-        if (t.city) {
-          chipsHtml.push(`<span class="chip">📍 ${t.city}</span>`);
-        }
-        if (t.priceMax) {
-          const maxFormatted = Number(t.priceMax).toLocaleString('ru-RU');
-          if (t.priceMin) {
-            const minFormatted = Number(t.priceMin).toLocaleString('ru-RU');
-            chipsHtml.push(`<span class="chip">💰 ${minFormatted} - ${maxFormatted} ₽</span>`);
-          } else {
-            chipsHtml.push(`<span class="chip">💰 до ${maxFormatted} ₽</span>`);
-          }
-        }
-        if (t.minusWords && t.minusWords.length > 0) {
-          t.minusWords.slice(0, 3).forEach(w => {
-            chipsHtml.push(`<span class="chip">🚫 -${w}</span>`);
-          });
-          if (t.minusWords.length > 3) {
-            chipsHtml.push(`<span class="chip">+${t.minusWords.length - 3}</span>`);
-          }
-        }
-
-        const statusBottom = t.active
-          ? `<span>⚡ Опрос: ${t.interval || 'каждые 3 с'}</span><span style="color: #FFFFFF; font-weight: 600;">🔥 ${t.todayLots || 0} лотов сегодня</span>`
-          : `<span style="color: var(--text-muted);">⏸ На паузе</span><span>0 лотов</span>`;
-
-        return `
-          <div class="task-card ${t.active ? 'active' : ''}" id="task-card-${t.id}">
-            <div class="task-top">
-              <div class="task-name">${t.name}</div>
-              <div style="display: flex; align-items: center; gap: 10px;">
-                <button class="task-delete-btn" title="Удалить радар" onclick="deleteTask(${t.id}, event)">🗑</button>
-                <div class="toggle-switch ${t.active ? 'on' : ''}" onclick="toggleTask(${t.id}, event)">
-                  <div class="toggle-handle"></div>
-                </div>
+          <div class="feed-toolbar"><strong>Последние объявления <span id="feedCount">—</span></strong>
+            <a data-bot-link target="_blank" rel="noopener" hidden>Открыть Telegram ↗</a></div>
+          <div id="feedList" aria-live="polite"></div>
+          <a class="text-link" data-bot-link data-start="notifytest" target="_blank" rel="noopener" hidden>Проверить доставку в Telegram ↗</a>
+      </section>
+      <section class="view" id="registration" hidden aria-labelledby="accessTitle">
+        <div class="access-stage">
+          <div class="access-copy">
+            <h1 id="accessTitle">Вход в YarScout</h1>
+            <p>Один аккаунт для сайта и Telegram. Радары, находки и подписка доступны в обоих.</p>
+          </div>
+          <div class="access-pane">
+            <div id="accessGuest">
+              <h2>Вход и регистрация</h2>
+              <p>При первом подключении — два радара на 48 часов. Без карты и автосписаний.</p>
+              <a class="btn btn-primary" id="registerBot" data-bot-link data-start="register" target="_blank" rel="noopener" hidden>Получить код в Telegram ↗</a>
+              <p>Нажмите «Старт» в боте и введите полученный код здесь.</p>
+              <form class="auth-row" id="authBox">
+                <label
+                  >Код из бота<input
+                    id="authCodeInput"
+                    inputmode="numeric"
+                    pattern="[0-9]{6}"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    placeholder="000000"
+                    required /></label
+                ><button class="btn btn-primary" type="submit">Войти</button>
+              </form>
+              <p id="authFeedback" role="status"></p>
+            </div>
+            <div id="accessMember" hidden><h2>Аккаунт подключён</h2><p id="accessStatus"></p><a class="btn btn-primary" href="#radars">Открыть радары →</a></div>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="profile" hidden>
+        <div class="page-head">
+          <h1>Профиль</h1>
+        </div>
+        <section class="profile-identity">
+          <div class="profile-avatar" id="profileInitial" aria-hidden="true">Y</div>
+          <div><h2 id="profileUsername">Гость</h2><p id="profileHandle">Вход через Telegram</p></div>
+          <span class="chip" id="profileLinkChip">—</span>
+        </section>
+        <div class="columns">
+          <div class="stack">
+            <section class="panel">
+              <div class="panel-head">
+                <h2>Аккаунт</h2>
               </div>
+
+              <p id="profileUserIdText">Отправьте боту команду /web.</p>
+              <a
+                class="text-link"
+                id="openBotBtn" data-bot-link
+                target="_blank"
+                rel="noopener"
+                hidden
+                >Открыть бота
+                <svg class="icon" aria-hidden="true">
+                  <use href="#i-external" /></svg
+              ></a>
+              <a class="btn btn-primary" id="profileSignIn" href="#registration">Войти через Telegram</a>
+              <button class="btn" id="logoutBtn" hidden>
+                Выйти из аккаунта
+              </button>
+            </section>
+            <section class="panel profile-subscription">
+              <h2>Подписка</h2>
+              <dl><div><dt>Доступ</dt><dd id="profileSubscription">Войдите в аккаунт</dd></div>
+              <div id="registrationRow" hidden><dt>Дата регистрации</dt><dd id="registrationMeta"></dd></div></dl>
+              <a class="text-link" href="#plans">Сравнить тарифы ↗</a>
+            </section>
+            <section class="panel promo-ticket">
+              <h2>Активировать промокод</h2>
+              <p id="promoHelp"></p>
+              <form id="redeemPromoForm" class="auth-row">
+                <label
+                  >Промокод<input
+                    id="promoCodeInput"
+                    maxlength="24"
+                    autocapitalize="characters"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="Введите код"
+                    required /></label
+                ><button class="btn" id="redeemPromoBtn">Применить</button>
+              </form>
+              <p id="promoResult" class="form-feedback" role="status"></p>
+            </section>
+          </div>
+          <div class="stack">
+            <section class="wallet" aria-labelledby="walletHeading">
+              <div class="panel-head">
+                <h2 id="walletHeading">Карта баланса</h2>
+                <a class="wallet-link" href="#plans">Тарифы ↗</a>
+              </div>
+              <button type="button" class="balance-card" id="balanceCard" aria-label="Перевернуть карту баланса" aria-pressed="false" aria-describedby="walletFront walletHint">
+                <span class="wallet-plastic">
+                  <span class="wallet-face wallet-front" id="walletFront">
+                    <span class="wallet-brand" aria-hidden="true">YarScout</span>
+                    <span class="wallet-amount"><span>Текущий баланс</span><strong id="cardBalance">—</strong></span>
+                    <span class="wallet-tier">Тариф <b id="cardPlan">—</b></span>
+                    <span class="wallet-turn" aria-hidden="true"><svg class="icon"><use href="#i-refresh" /></svg></span>
+                  </span>
+                  <span class="wallet-face wallet-back" id="walletBack" aria-hidden="true">
+                    <span class="wallet-caption">Расчёт на месяц</span>
+                    <span class="wallet-amount"><span id="cardForecastLabel">Остаток после оплаты</span><strong id="cardForecast">—</strong></span>
+                    <span class="wallet-tier" id="cardMonthlyFee">Стоимость тарифа —</span>
+                    <span class="wallet-turn" aria-hidden="true"><svg class="icon"><use href="#i-refresh" /></svg></span>
+                  </span>
+                </span>
+              </button>
+              <p id="walletHint">Нажмите или потяните вбок, чтобы перевернуть карту.</p>
+              <dl class="wallet-terms">
+                <div>
+                  <dt>Лимит радаров</dt>
+                  <dd id="cardBackLimit">—</dd>
+                </div>
+                <div>
+                  <dt>Интервал опроса</dt>
+                  <dd id="cardBackSpeed">—</dd>
+                </div>
+              </dl>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <h2>Чёрный список</h2>
+                <button class="btn" id="clearBlacklistBtn">Очистить</button>
+              </div>
+              <p>Продавцы, скрытые из выдачи.</p>
+              <div id="blacklistChips">Список пуст</div>
+            </section>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="plans" aria-labelledby="plansTitle" hidden>
+        <div class="edition-head">
+          <h1 id="plansTitle">Тарифы</h1>
+          <p>Один радар следит за одним сохранённым поиском на Avito.</p>
+        </div>
+        <fieldset class="plan-terms" id="planTerms" aria-describedby="planEstimate">
+          <legend>Срок подписки</legend>
+          <div class="term-options">
+            <label><input type="radio" name="planTerm" value="1" data-discount="0" checked><span>1 месяц</span></label>
+            <label><input type="radio" name="planTerm" value="3" data-discount="5"><span>3 месяца</span></label>
+            <label><input type="radio" name="planTerm" value="6" data-discount="10"><span>6 месяцев</span></label>
+            <label><input type="radio" name="planTerm" value="12" data-discount="15"><span>12 месяцев</span></label>
+          </div>
+        </fieldset>
+        <p id="planEstimate">Онлайн-оплата пока недоступна. Тариф можно активировать промокодом. Цены на сроки от 3 месяцев предварительные.</p>
+        <div id="plansGrid" aria-live="polite"></div>
+        <template id="rateSheet">
+          <article class="subscription-card">
+            <div class="subscription-heading"><h2></h2><span class="subscription-current" hidden>Ваш тариф</span></div>
+            <p class="subscription-audience"></p>
+            <div class="subscription-price"><strong></strong><span></span></div>
+            <p class="subscription-saving" hidden></p>
+            <div class="subscription-capacity">
+              <svg class="icon" aria-hidden="true"><use href="#i-scope" /></svg>
+              <div><h3></h3><p></p></div>
             </div>
-            <div class="task-chips">
-              ${chipsHtml.join('')}
+            <dl class="subscription-breakdown">
+              <div><dt>В месяц</dt><dd class="subscription-monthly"></dd></div>
+              <div><dt>За один радар в месяц<span>при использовании всего лимита</span></dt><dd class="subscription-unit"></dd></div>
+            </dl>
+          </article>
+        </template>
+        <aside class="tier-comparison" id="tierComparison" aria-labelledby="comparisonHeading" hidden>
+          <div><h2 id="comparisonHeading">Что даёт переход с Pro на Team</h2><p id="comparisonText"></p></div>
+        </aside>
+        <aside class="trial-offer" id="trialOffer" aria-labelledby="trialHeading">
+          <div class="trial-copy">
+            <h2 id="trialHeading">48 часов бесплатно</h2>
+            <p>Зарегистрируйтесь, запустите два радара и получите первые находки в Telegram.</p>
+          </div>
+          <a class="btn btn-primary" href="#registration">Начать пробный период <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></a>
+        </aside>
+        <section class="included-tools" aria-labelledby="includesHeading">
+          <h2 id="includesHeading">В обоих тарифах</h2>
+          <ul>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-telegram" /></svg><div><strong>Уведомления в Telegram</strong><span>Карточки новых объявлений со ссылкой на Avito.</span></div></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-scope" /></svg><div><strong>Фильтры поиска</strong><span>Город, ценовой диапазон и минус-слова для каждого радара.</span></div></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-user" /></svg><div><strong>Отбор продавцов</strong><span>Только частники или все продавцы. Личный чёрный список.</span></div></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-refresh" /></svg><div><strong>Фоновая проверка</strong><span id="planNote"></span></div></li>
+          </ul>
+        </section>
+      </section>
+    </main>
+    <dialog aria-labelledby="modalHeading" class="modal" id="createModal">
+      <div class="modal-head">
+        <div>
+          <h2 id="modalHeading">Новый радар</h2>
+          <div class="section-sub">Укажите товар, город и бюджет. Можно также использовать готовый поиск с Avito.</div>
+        </div>
+        <button class="close-btn" id="closeModalBtn" aria-label="Закрыть">
+          &times;
+        </button>
+      </div>
+
+      <div class="seg-tabs">
+        <button type="button" class="seg-tab active" id="tabBuilder">
+          По названию
+        </button>
+        <button type="button" class="seg-tab" id="tabLink">
+          По ссылке Avito
+        </button>
+      </div>
+
+      <form id="createRadarForm" class="form-grid">
+        <div id="builderFields" class="form-grid">
+          <div>
+            <label class="field-label" for="inputQuery">Что искать</label>
+            <input
+              class="input"
+              id="inputQuery"
+              type="text"
+              placeholder="Например: iPhone 15 Pro, PS5 Slim, RTX 4070"
+            />
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label class="field-label" for="inputCity">Город</label>
+              <select class="input" id="inputCity">
+                <option value="rossiya">Вся Россия</option>
+                <option value="moskva">Москва</option>
+                <option value="sankt-peterburg">Санкт-Петербург</option>
+                <option value="kazan">Казань</option>
+                <option value="ekaterinburg">Екатеринбург</option>
+                <option value="krasnodar">Краснодар</option>
+                <option value="novosibirsk">Новосибирск</option>
+                <option value="rostov-na-donu">Ростов-на-Дону</option>
+              </select>
             </div>
-            <div class="task-bottom">
-              ${statusBottom}
+            <div>
+              <label class="field-label" for="inputName">Название радара</label>
+              <input
+                class="input"
+                id="inputName"
+                type="text"
+                placeholder="Необязательно"
+              />
             </div>
           </div>
-        `;
-      }).join('');
-    }
 
-    function renderPresets() {
-      const container = document.getElementById('presetsContainer');
-      if (!container) return;
-
-      container.innerHTML = PRESETS_DATA.map(p => `
-        <div class="preset-card">
-          <div class="preset-top">
-            <div class="preset-icon">${p.icon}</div>
-            <div class="preset-info">
-              <div class="preset-title">${p.title}</div>
-              <div class="preset-desc">${p.desc}</div>
+          <div class="form-row-2">
+            <div>
+              <label class="field-label" for="inputPmin">Цена от (₽)</label>
+              <input
+                class="input tabular"
+                id="inputPmin"
+                type="number"
+                min="0"
+                placeholder="0"
+              />
+            </div>
+            <div>
+              <label class="field-label" for="inputPmax">Цена до (₽)</label>
+              <input
+                class="input tabular"
+                id="inputPmax"
+                type="number"
+                min="0"
+                placeholder="85000"
+              />
             </div>
           </div>
-          <button class="preset-action-btn" onclick="activatePreset('${p.id}')">
-            ⚡ ЗАПУСТИТЬ В 1 КЛИК
+        </div>
+
+        <div id="linkFields" class="form-grid" style="display: none">
+          <div>
+            <label class="field-label" for="inputRawUrl"
+              >Ссылка поиска с Avito</label
+            >
+            <input
+              class="input"
+              id="inputRawUrl"
+              type="url"
+              placeholder="https://www.avito.ru/moskva/telefony?q=iphone+15"
+            />
+          </div>
+          <div>
+            <label class="field-label" for="inputLinkName"
+              >Название радара</label
+            >
+            <input
+              class="input"
+              id="inputLinkName"
+              type="text"
+              placeholder="Например: iPhone Москва"
+            />
+          </div>
+        </div>
+
+        <details class="radar-options">
+          <summary>Дополнительные фильтры</summary>
+        <div>
+          <label class="field-label" for="inputStopWords"
+            >Минус-слова (через запятую)</label
+          >
+          <input
+            class="input"
+            id="inputStopWords"
+            type="text"
+            placeholder="копия, разбит, на запчасти, аренда"
+          />
+          <div class="tag-row" id="stopTags">
+            <button type="button" class="tag-chip" data-word="копия">
+              копия
+            </button>
+            <button type="button" class="tag-chip" data-word="разбит">
+              разбит
+            </button>
+            <button type="button" class="tag-chip" data-word="запчасти">
+              запчасти
+            </button>
+            <button type="button" class="tag-chip" data-word="ремонт">
+              ремонт
+            </button>
+            <button type="button" class="tag-chip" data-word="аренда">
+              аренда
+            </button>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div style="font-size: 13px; font-weight: 600">
+              Только частные продавцы
+            </div>
+            <div style="font-size: 12px; color: var(--text-muted)">
+              Отсекает ломбарды и коммерческие магазины
+            </div>
+          </div>
+          <button
+            type="button"
+            class="switch on"
+            aria-label="Только частные продавцы"
+            id="onlyPrivateSwitch"
+            aria-pressed="true"
+          ></button>
+        </div>
+
+        </details>
+        <div id="createFeedback" class="form-feedback" role="status"></div>
+        <button type="submit" class="btn btn-primary" id="submitRadarBtn">
+          Запустить радар
+        </button>
+      </form>
+    </dialog>
+
+    <template id="radarTemplate">
+      <div class="radar-item">
+        <div class="radar-info">
+          <div class="radar-title-row">
+            <span class="radar-name"></span>
+            <span class="chip radar-status"></span>
+            <span class="chip radar-sellers"></span>
+          </div>
+          <div class="radar-meta">
+            <span class="radar-words"></span> ·
+            <a class="radar-url" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+          <p class="radar-check-status"></p>
+        </div>
+        <div class="radar-actions">
+          <button class="btn btn-secondary btn-sm test-radar">Проверить</button>
+          <button
+            class="switch toggle-radar"
+            aria-label="Переключить радар"
+          ></button>
+          <button
+            class="btn btn-ghost btn-sm delete-radar"
+            aria-label="Удалить радар"
+          >
+            ✕
           </button>
         </div>
-      `).join('');
-    }
-
-    function toggleTask(taskId, e) {
-      if (e) e.stopPropagation();
-      haptic('light');
-      const task = tasksData.find(t => t.id === taskId);
-      if (task) {
-        task.active = !task.active;
-        saveTasksToStorage();
-        renderTasks();
-        showToast(task.active ? `⚡ Радар «${task.name}» запущен!` : `⏸ «${task.name}» на паузе`, task.active ? 'success' : 'info');
-      }
-    }
-
-    function deleteTask(taskId, e) {
-      if (e) e.stopPropagation();
-      haptic('warning');
-      const idx = tasksData.findIndex(t => t.id === taskId);
-      if (idx !== -1) {
-        const removed = tasksData.splice(idx, 1)[0];
-        saveTasksToStorage();
-        renderTasks();
-        showToast(`🗑 Радар «${removed.name}» удален`, 'info');
-      }
-    }
-
-    function activatePreset(presetId) {
-      haptic('success');
-      const preset = PRESETS_DATA.find(p => p.id === presetId);
-      if (!preset) return;
-
-      const newTask = {
-        id: Date.now(),
-        name: preset.task.name,
-        active: true,
-        privateOnly: preset.task.privateOnly,
-        priceMin: preset.task.priceMin,
-        priceMax: preset.task.priceMax,
-        city: preset.task.city,
-        category: preset.task.category,
-        minusWords: [...preset.task.minusWords],
-        interval: 'каждые 3 с',
-        todayLots: Math.floor(Math.random() * 8) + 2
-      };
-
-      tasksData.unshift(newTask);
-      saveTasksToStorage();
-      renderTasks();
-      showToast(`⚡ Радар запущен: ${newTask.name}!`, 'success');
-    }
-
-    /* Модальное окно создания поиска */
-    function openAddModal() {
-      haptic('medium');
-      document.getElementById('addModal').classList.add('open');
-    }
-
-    function closeAddModal(e) {
-      document.getElementById('addModal').classList.remove('open');
-    }
-
-    function switchModalTab(tab) {
-      haptic('light');
-      const builderBtn = document.getElementById('modalTabBuilderBtn');
-      const linkBtn = document.getElementById('modalTabLinkBtn');
-      const builderContent = document.getElementById('modalTabBuilderContent');
-      const linkContent = document.getElementById('modalTabLinkContent');
-
-      if (tab === 'builder') {
-        builderBtn.classList.add('active');
-        linkBtn.classList.remove('active');
-        builderContent.style.display = 'block';
-        linkContent.style.display = 'none';
-      } else {
-        linkBtn.classList.add('active');
-        builderBtn.classList.remove('active');
-        linkContent.style.display = 'block';
-        builderContent.style.display = 'none';
-      }
-    }
-
-    function quickFillQuery(text) {
-      haptic('light');
-      const input = document.getElementById('modalSearchQuery');
-      if (input) {
-        input.value = text;
-        input.focus();
-      }
-    }
-
-    function selectCategoryChip(el) {
-      haptic('light');
-      document.querySelectorAll('#categoryChips .modal-chip-btn').forEach(b => b.classList.remove('selected'));
-      el.classList.add('selected');
-    }
-
-    function selectCityChip(el) {
-      haptic('light');
-      document.querySelectorAll('#cityChips .modal-chip-btn').forEach(b => b.classList.remove('selected'));
-      el.classList.add('selected');
-      const customCityInput = document.getElementById('modalCustomCity');
-      if (customCityInput) customCityInput.value = '';
-    }
-
-    function createSearchFromBuilder() {
-      const query = document.getElementById('modalSearchQuery').value.trim();
-      const selectedCatEl = document.querySelector('#categoryChips .modal-chip-btn.selected');
-      const category = selectedCatEl ? selectedCatEl.getAttribute('data-cat') : 'Любая';
-
-      const customCity = document.getElementById('modalCustomCity').value.trim();
-      const selectedCityEl = document.querySelector('#cityChips .modal-chip-btn.selected');
-      const city = customCity || (selectedCityEl ? selectedCityEl.getAttribute('data-city') : 'Вся Россия');
-
-      const priceMin = document.getElementById('modalPriceMin').value ? Number(document.getElementById('modalPriceMin').value) : null;
-      const priceMax = document.getElementById('modalPriceMax').value ? Number(document.getElementById('modalPriceMax').value) : null;
-
-      const privateOnly = document.getElementById('modalPrivateOnlyToggle').classList.contains('on');
-
-      // Минус-слова
-      const minusWords = [];
-      document.querySelectorAll('#minusWordChips .modal-minus-chip.active').forEach(chip => {
-        const word = chip.getAttribute('data-word');
-        if (word) minusWords.push(word);
-      });
-      const extraWords = document.getElementById('modalExtraMinusWords').value;
-      if (extraWords) {
-        extraWords.split(',').forEach(w => {
-          const trimmed = w.trim();
-          if (trimmed && !minusWords.includes(trimmed)) minusWords.push(trimmed);
-        });
-      }
-
-      if (!query && category === 'Любая') {
-        haptic('error');
-        showToast('⚠️ Введите название товара или выберите категорию', 'warning');
-        document.getElementById('modalSearchQuery').focus();
-        return;
-      }
-
-      const taskName = query || `${category} (${city})`;
-
-      const newTask = {
-        id: Date.now(),
-        name: `${taskName} ${city !== 'Вся Россия' ? city : ''}`.trim(),
-        active: true,
-        privateOnly: privateOnly,
-        priceMin: priceMin,
-        priceMax: priceMax,
-        city: city,
-        category: category,
-        minusWords: minusWords,
-        interval: 'каждые 3 с',
-        todayLots: 0
-      };
-
-      tasksData.unshift(newTask);
-      saveTasksToStorage();
-      renderTasks();
-
-      haptic('success');
-      showToast(`⚡ Радар запущен: «${newTask.name}»!`, 'success');
-      closeAddModal();
-
-      // Очистить поля
-      document.getElementById('modalSearchQuery').value = '';
-      document.getElementById('modalCustomCity').value = '';
-      document.getElementById('modalPriceMin').value = '';
-      document.getElementById('modalPriceMax').value = '';
-      document.getElementById('modalExtraMinusWords').value = '';
-    }
-
-    function handleAvitoUrlInput() {
-      const urlInput = document.getElementById('modalAvitoUrlInput').value.trim();
-      const previewBox = document.getElementById('avitoLinkPreviewBox');
-      const parsedInfo = document.getElementById('avitoLinkParsedInfo');
-      const nameInput = document.getElementById('modalLinkTaskName');
-
-      if (!urlInput.includes('avito.ru')) {
-        previewBox.style.display = 'none';
-        return;
-      }
-
-      try {
-        let city = 'Россия';
-        let query = '';
-        let maxPrice = '';
-
-        if (urlInput.includes('/moskva')) city = 'Москва';
-        else if (urlInput.includes('/sankt-peterburg')) city = 'СПб';
-        else if (urlInput.includes('/kazan')) city = 'Казань';
-        else if (urlInput.includes('/ekaterinburg')) city = 'Екатеринбург';
-        else if (urlInput.includes('/krasnodar')) city = 'Краснодар';
-
-        const urlObj = new URL(urlInput);
-        if (urlObj.searchParams.get('q')) {
-          query = decodeURIComponent(urlObj.searchParams.get('q'));
-        }
-        if (urlObj.searchParams.get('pmax')) {
-          maxPrice = `${Number(urlObj.searchParams.get('pmax')).toLocaleString('ru-RU')} ₽`;
-        }
-
-        let infoText = `📍 Город: <b>${city}</b>`;
-        if (query) infoText += ` · 🔍 Запрос: <b>${query}</b>`;
-        if (maxPrice) infoText += ` · 💰 Макс. цена: <b>${maxPrice}</b>`;
-
-        parsedInfo.innerHTML = infoText;
-        previewBox.style.display = 'block';
-
-        if (nameInput && !nameInput.value) {
-          nameInput.value = query ? `${query} (${city})` : `Поиск с Авито (${city})`;
-        }
-      } catch(e) {
-        previewBox.style.display = 'none';
-      }
-    }
-
-    function createSearchFromLink() {
-      const url = document.getElementById('modalAvitoUrlInput').value.trim();
-      let name = document.getElementById('modalLinkTaskName').value.trim();
-
-      if (!url || !url.includes('avito.ru')) {
-        haptic('error');
-        showToast('❌ Вставьте корректную ссылку с сайта avito.ru', 'warning');
-        return;
-      }
-
-      if (!name) {
-        name = 'Импортированный радар Авито';
-      }
-
-      const newTask = {
-        id: Date.now(),
-        name: name,
-        active: true,
-        privateOnly: true,
-        priceMin: null,
-        priceMax: null,
-        city: 'По ссылке',
-        category: 'Авито',
-        minusWords: ['копия', 'разбит'],
-        interval: 'каждые 3 с',
-        todayLots: 0,
-        avitoUrl: url
-      };
-
-      tasksData.unshift(newTask);
-      saveTasksToStorage();
-      renderTasks();
-
-      haptic('success');
-      showToast(`⚡ Радар импортирован и запущен!`, 'success');
-      closeAddModal();
-
-      document.getElementById('modalAvitoUrlInput').value = '';
-      document.getElementById('modalLinkTaskName').value = '';
-      document.getElementById('avitoLinkPreviewBox').style.display = 'none';
-    }
-
-    /* ============================================== */
-    /* УПРАВЛЕНИЕ НАСТРОЙКАМИ И ЧЕРНЫМ СПИСКОМ */
-    /* ============================================== */
-    const DEFAULT_SETTINGS = {
-      hotLots: true,
-      autoBlock: true,
-      relay: false,
-      channelId: '',
-      nightMode: false
-    };
-
-    let userSettings = { ...DEFAULT_SETTINGS };
-
-    let blacklistData = [
-      { id: 1, name: "DNS-Дисконт Москва", reason: "Сетевой магазин / скупка" },
-      { id: 2, name: "Lombard_Gold_777", reason: "Ломбард" },
-      { id: 3, name: "AutoTrader_Pro", reason: "Перекуп / подозрительный" }
-    ];
-
-    let selectedTariff = 'PRO';
-
-    function pluralizeSellers(n) {
-      const abs = Math.abs(n) % 100;
-      const rem = abs % 10;
-      if (abs > 10 && abs < 20) return `${n} продавцов`;
-      if (rem > 1 && rem < 5) return `${n} продавца`;
-      if (rem === 1) return `${n} продавец`;
-      return `${n} продавцов`;
-    }
-
-    function showToast(msg, type = 'success') {
-      let toast = document.getElementById('hudToast');
-      if (!toast) {
-        toast = document.createElement('div');
-        toast.id = 'hudToast';
-        toast.className = 'hud-toast';
-        document.body.appendChild(toast);
-      }
-      toast.className = `hud-toast ${type} show`;
-      toast.textContent = msg;
-      setTimeout(() => {
-        toast.classList.remove('show');
-      }, 2600);
-    }
-
-    function initProfileState() {
-      // 1. Считываем данные Telegram пользователя если запущен внутри Telegram
-      try {
-        const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
-        if (tgUser) {
-          if (tgUser.username) {
-            document.getElementById('profileUsername').innerText = '@' + tgUser.username;
-          } else if (tgUser.first_name) {
-            document.getElementById('profileUsername').innerText = tgUser.first_name;
-          }
-          if (tgUser.id) {
-            document.getElementById('profileUserId').innerText = tgUser.id;
-          }
-          const displayName = tgUser.first_name || tgUser.username || 'Y';
-          const initial = Array.from(displayName)[0].toUpperCase();
-          document.getElementById('profileAvatar').innerText = initial;
-        }
-      } catch(e) {}
-
-      // 2. Загружаем настройки из localStorage
-      try {
-        const saved = localStorage.getItem('yarscout_settings');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && typeof parsed === 'object') {
-            userSettings = Object.assign({}, DEFAULT_SETTINGS, parsed);
-          }
-        }
-      } catch(e) {}
-
-      // Применяем тумблеры
-      applyToggle('toggleHotLots', userSettings.hotLots);
-      applyToggle('toggleAutoBlock', userSettings.autoBlock);
-      applyToggle('toggleRelay', userSettings.relay);
-      applyToggle('toggleNightMode', userSettings.nightMode);
-
-      if (userSettings.channelId) {
-        const inp = document.getElementById('inputChannelId');
-        if (inp) inp.value = userSettings.channelId;
-      }
-      const channelBox = document.getElementById('channelInputBox');
-      if (channelBox) {
-        channelBox.style.display = userSettings.relay ? 'block' : 'none';
-      }
-
-      // 3. Загружаем черный список
-      try {
-        const savedBlacklist = localStorage.getItem('yarscout_blacklist');
-        if (savedBlacklist) {
-          const parsed = JSON.parse(savedBlacklist);
-          if (Array.isArray(parsed)) {
-            blacklistData = parsed;
-          }
-        }
-      } catch(e) {}
-      renderBlacklist();
-
-      // 4. Запускаем HUD часы
-      updateHudClock();
-      setInterval(updateHudClock, 1000);
-    }
-
-    function updateHudClock() {
-      const el = document.getElementById('hudDateTime');
-      if (!el) return;
-      const now = new Date();
-      const time = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      el.innerText = `● ОНЛАЙН ${time}`;
-    }
-
-    function applyToggle(elId, isOn) {
-      const el = document.getElementById(elId);
-      if (!el) return;
-      if (isOn) el.classList.add('on');
-      else el.classList.remove('on');
-    }
-
-    function toggleSetting(key, el) {
-      haptic('light');
-      el.classList.toggle('on');
-      const isOn = el.classList.contains('on');
-      userSettings[key] = isOn;
-
-      if (key === 'relay') {
-        const box = document.getElementById('channelInputBox');
-        if (box) box.style.display = isOn ? 'block' : 'none';
-      }
-
-      try {
-        localStorage.setItem('yarscout_settings', JSON.stringify(userSettings));
-      } catch(e) {}
-    }
-
-    function saveChannelId(val) {
-      userSettings.channelId = String(val).trim();
-      try {
-        localStorage.setItem('yarscout_settings', JSON.stringify(userSettings));
-      } catch(e) {}
-    }
-
-    function testChannelRelay() {
-      const inp = document.getElementById('inputChannelId');
-      const val = inp ? inp.value.trim() : '';
-      const valid = /^(-100\d{8,15}|@[a-zA-Z0-9_]{5,32})$/.test(val);
-      if (!valid) {
-        haptic('warning');
-        showToast('⚠️ Введите ID (-100...) или @username канала', 'warning');
-        return;
-      }
-      userSettings.channelId = val;
-      try {
-        localStorage.setItem('yarscout_settings', JSON.stringify(userSettings));
-      } catch(e) {}
-      haptic('success');
-      showToast('✅ Тестовый пинг успешно направлен в канал!', 'success');
-    }
-
-    /* Модалки Тарифа и Чёрного списка */
-    function openTariffModal() {
-      haptic('medium');
-      document.getElementById('tariffModal').classList.add('open');
-    }
-
-    function closeTariffModal(e) {
-      document.getElementById('tariffModal').classList.remove('open');
-    }
-
-    function pickTariff(plan) {
-      selectedTariff = plan;
-      haptic('light');
-      document.querySelectorAll('.tariff-plan-card').forEach(c => c.classList.remove('current'));
-      const target = document.getElementById(`tariffCard-${plan}`);
-      if (target) target.classList.add('current');
-
-      const btn = document.getElementById('btnSelectTariff');
-      if (!btn) return;
-      if (plan === 'START') btn.innerText = '⚡ АКТИВИРОВАТЬ НА 2 ДНЯ (БЕСПЛАТНО)';
-      else if (plan === 'PRO') btn.innerText = '⚡ ПРОДЛИТЬ YAR-PRO (1 490 ₽)';
-      else if (plan === 'ULTRA') btn.innerText = '⚡ ПОДКЛЮЧИТЬ ULTRA SNIPER (3 990 ₽)';
-    }
-
-    function confirmTariffPlan() {
-      haptic('success');
-      const periodText = selectedTariff === 'START' ? '2 дня (пробный доступ)' : '30 дней';
-      showToast(`⚡ Тариф «${selectedTariff}» активирован на ${periodText}!`, 'success');
-      closeTariffModal();
-    }
-
-    function openBlacklistModal() {
-      haptic('medium');
-      renderBlacklist();
-      document.getElementById('blacklistModal').classList.add('open');
-    }
-
-    function closeBlacklistModal(e) {
-      document.getElementById('blacklistModal').classList.remove('open');
-    }
-
-    // Безопасный рендеринг черного списка через DOM (защита от XSS)
-    function renderBlacklist() {
-      const container = document.getElementById('blacklistContainer');
-      const tag = document.getElementById('blacklistCountTag');
-      if (tag) tag.innerText = pluralizeSellers(blacklistData.length);
-
-      if (!container) return;
-      container.innerHTML = '';
-      if (!Array.isArray(blacklistData) || blacklistData.length === 0) {
-        const empty = document.createElement('div');
-        empty.style.cssText = 'text-align: center; color: var(--text-muted); padding: 20px; font-size: 12px;';
-        empty.textContent = 'Черный список пуст';
-        container.appendChild(empty);
-        return;
-      }
-
-      blacklistData.forEach(item => {
-        const row = document.createElement('div');
-        row.className = 'blacklist-row';
-
-        const info = document.createElement('div');
-        info.className = 'blacklist-info';
-
-        const nameSpan = document.createElement('span');
-        nameSpan.className = 'blacklist-name';
-        nameSpan.textContent = String(item.name || 'Неизвестный');
-
-        const reasonSpan = document.createElement('span');
-        reasonSpan.className = 'blacklist-reason';
-        reasonSpan.textContent = String(item.reason || 'Заблокирован вручную');
-
-        info.appendChild(nameSpan);
-        info.appendChild(reasonSpan);
-
-        const btn = document.createElement('button');
-        btn.className = 'btn-unblock';
-        btn.textContent = 'Разблокировать';
-        btn.onclick = () => unblockSeller(item.id);
-
-        row.appendChild(info);
-        row.appendChild(btn);
-        container.appendChild(row);
-      });
-    }
-
-    function unblockSeller(id) {
-      haptic('warning');
-      blacklistData = blacklistData.filter(s => s.id !== id);
-      try {
-        localStorage.setItem('yarscout_blacklist', JSON.stringify(blacklistData));
-      } catch(e) {}
-      renderBlacklist();
-      showToast('Продавец удален из черного списка', 'warning');
-    }
-
-    function addSellerToBlacklist() {
-      const inp = document.getElementById('newBlockSellerInput');
-      const name = inp ? inp.value.trim() : '';
-      if (!name) return;
-
-      // Проверка на дубликаты
-      const exists = blacklistData.some(s => s.name.toLowerCase() === name.toLowerCase());
-      if (exists) {
-        haptic('warning');
-        showToast('Этот продавец уже в черном списке', 'warning');
-        return;
-      }
-
-      haptic('success');
-      blacklistData.push({
-        id: Date.now(),
-        name: name,
-        reason: 'Добавлен вручную через HUD'
-      });
-      inp.value = '';
-
-      try {
-        localStorage.setItem('yarscout_blacklist', JSON.stringify(blacklistData));
-      } catch(e) {}
-      renderBlacklist();
-      showToast(`Продавец «${name}» заблокирован!`, 'success');
-    }
-
-    /* ============================================== */
-    /* MASTER KILL-SWITCH (ГЛОБАЛЬНЫЙ МОНИТОРИНГ) */
-    /* ============================================== */
-    let isMasterMonitoring = true;
-
-    function toggleMasterMonitoring(switchEl) {
-      haptic('medium');
-      switchEl.classList.toggle('on');
-      isMasterMonitoring = switchEl.classList.contains('on');
-
-      const title = document.getElementById('masterStatusText');
-      const sub = document.getElementById('masterStatusSub');
-
-      if (isMasterMonitoring) {
-        if (title) title.innerText = 'РАДАР АКТИВЕН';
-        if (sub) sub.innerText = 'Мониторинг всех задач в реальном времени';
-        tasksData.forEach(t => t.active = true);
-        saveTasksToStorage();
-        renderTasks();
-        showToast('⚡ Радар активирован! Все задачи на опросе', 'success');
-      } else {
-        if (title) title.innerText = 'РАДАР НА ПАУЗЕ';
-        if (sub) sub.innerText = 'Все задачи временно приостановлены';
-        tasksData.forEach(t => t.active = false);
-        saveTasksToStorage();
-        renderTasks();
-        showToast('⏸ Все задачи мониторинга поставлены на паузу', 'warning');
-      }
-    }
-
-    /* ============================================== */
-    /* ЛОГИКА ТАРИФОВ И ОПЛАТЫ (В СТИЛЕ INCY VPN) */
-    /* ============================================== */
-    let activePeriod = '1m';
-    let selectedSubTier = 'PRO';
-    let selectedPaymentMethod = 'sbp';
-
-    const SUB_PRICES = {
-      '1m': { START: '0 ₽', PRO: '1 490 ₽', ULTRA: '3 990 ₽', label: '/ мес' },
-      '3m': { START: '0 ₽', PRO: '3 790 ₽', ULTRA: '10 170 ₽', label: '/ 3 мес' },
-      '1y': { START: '0 ₽', PRO: '12 500 ₽', ULTRA: '33 500 ₽', label: '/ год' }
-    };
-
-    function switchPeriod(period) {
-      haptic('light');
-      activePeriod = period;
-      document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
-      const activeBtn = document.getElementById(`period-${period}`);
-      if (activeBtn) activeBtn.classList.add('active');
-
-      const data = SUB_PRICES[period] || SUB_PRICES['1m'];
-      const pStart = document.getElementById('subPrice-START');
-      const pPro = document.getElementById('subPrice-PRO');
-      const pUltra = document.getElementById('subPrice-ULTRA');
-
-      if (pStart) pStart.innerText = data.START;
-      if (pPro) pPro.innerText = data.PRO;
-      if (pUltra) pUltra.innerText = data.ULTRA;
-
-      const pLabelPro = document.getElementById('subPeriodLabel-PRO');
-      const pLabelUltra = document.getElementById('subPeriodLabel-ULTRA');
-      if (pLabelPro) pLabelPro.innerText = data.label;
-      if (pLabelUltra) pLabelUltra.innerText = data.label;
-
-      updatePayButton();
-    }
-
-    function pickSubTier(tier) {
-      haptic('light');
-      selectedSubTier = tier;
-      document.querySelectorAll('.sub-plan-card').forEach(c => c.classList.remove('current'));
-      const card = document.getElementById(`subCard-${tier}`);
-      if (card) card.classList.add('current');
-      updatePayButton();
-    }
-
-    function pickPayment(method, el) {
-      haptic('light');
-      selectedPaymentMethod = method;
-      document.querySelectorAll('.pay-method-pill').forEach(p => p.classList.remove('active'));
-      el.classList.add('active');
-    }
-
-    function updatePayButton() {
-      const btn = document.getElementById('btnPayAction');
-      if (!btn) return;
-      const prices = SUB_PRICES[activePeriod] || SUB_PRICES['1m'];
-      const currentPrice = prices[selectedSubTier] || '1 490 ₽';
-
-      if (selectedSubTier === 'START') {
-        btn.innerText = '🎁 АКТИВИРОВАТЬ НА 2 ДНЯ (БЕСПЛАТНО)';
-      } else if (selectedSubTier === 'PRO') {
-        btn.innerText = `⚡ ОФОРМИТЬ YAR-PRO (${currentPrice})`;
-      } else if (selectedSubTier === 'ULTRA') {
-        btn.innerText = `⚡ ПОДКЛЮЧИТЬ ULTRA SNIPER (${currentPrice})`;
-      }
-    }
-
-    function executePayment() {
-      haptic('success');
-      if (selectedSubTier === 'START') {
-        showToast('🎁 Пробный период на 2 дня активирован! Наслаждайтесь снайпером.', 'success');
-        return;
-      }
-      const methodLabels = {
-        'sbp': 'СБП / Картой',
-        'stars': 'Telegram Stars ⭐',
-        'crypto': 'USDT'
-      };
-      const label = methodLabels[selectedPaymentMethod] || 'СБП';
-      showToast(`⚡ Счет на ${selectedSubTier} (${label}) создан! Перенаправление...`, 'success');
-    }
-
-    function copyReferralLink() {
-      haptic('success');
-      const inp = document.getElementById('refLinkInput');
-      if (inp) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(inp.value);
-        } else {
-          inp.select();
-          document.execCommand('copy');
-        }
-      }
-      showToast('📋 Пригласительная ссылка скопирована!', 'success');
-    }
-
-    /* ============================================== */
-    /* 3D КАРТА ПОДПИСКИ & НОВЫЙ КИБЕР-СПЛЭШ */
-    /* ============================================== */
-    function flipVipCard() {
-      haptic('medium');
-      const wrap = document.getElementById('vipCardWrap');
-      if (wrap) wrap.classList.toggle('flipped');
-    }
-
-    let cyberSplashDismissed = false;
-    function dismissCyberSplash() {
-      if (cyberSplashDismissed) return;
-      cyberSplashDismissed = true;
-      const splash = document.getElementById('cyberSplash');
-      if (splash) {
-        splash.classList.add('fade-out');
-        setTimeout(() => {
-          splash.style.display = 'none';
-        }, 450);
-      }
-    }
-
-    // Инициализация при старте
-    window.addEventListener('DOMContentLoaded', () => {
-      // Плавное авто-исчезновение кибер-интро через 1.1 секунды
-      setTimeout(() => {
-        dismissCyberSplash();
-      }, 1100);
-
-      renderTasks();
-      renderPresets();
-      initProfileState();
-    });
-  </script>
-</body>
+      </div>
+    </template>
+    <template id="feedTemplate">
+      <a class="feed-row" target="_blank" rel="noopener noreferrer">
+        <div class="feed-thumb"></div>
+        <div class="feed-body">
+          <div class="feed-title"></div>
+          <div class="feed-sub"></div>
+        </div>
+        <div class="feed-right">
+          <span class="feed-price tabular"></span
+          ><span class="btn btn-secondary btn-sm feed-link-label">Открыть</span>
+        </div>
+      </a>
+    </template>
+
+    <div class="toast" id="toast" role="status"></div>
+  </body>
 </html>

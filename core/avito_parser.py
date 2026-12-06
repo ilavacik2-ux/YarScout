@@ -10,7 +10,7 @@ import logging
 from typing import List, Optional, Dict, Any, Tuple
 from curl_cffi import requests
 
-from .models import AdItem, SellerInfo
+from .models import AdItem, SellerInfo, valid_avito_url
 from .proxy_manager import ProxyManager
 
 logger = logging.getLogger("AvitoParser")
@@ -43,23 +43,25 @@ class AvitoParser:
         Загружает страницу Авито с автоматической ротацией прокси при блокировке.
         Возвращает кортеж (html_content, used_proxy).
         """
+        if not valid_avito_url(url):
+            raise ValueError("Разрешены только HTTPS-ссылки на Avito")
         proxy = self.proxy_manager.get_proxy()
         proxies_dict = {"http": proxy, "https": proxy} if proxy else None
 
         try:
-            logger.debug(f"Запрос {url} через прокси: {proxy or 'Прямое подключение'}")
             response = requests.get(
                 url,
                 headers=self.default_headers,
                 impersonate="chrome120",
                 proxies=proxies_dict,
+                allow_redirects=False,
                 timeout=self.timeout
             )
 
             if response.status_code in (429, 403):
                 self.proxy_manager.report_failure(proxy, response.status_code, "IP blocked / Captcha")
                 raise AvitoBlockException(
-                    f"Avito WAF заблокировал IP (код {response.status_code}). Нужен чистый российский прокси."
+                    f"Avito ограничил запросы (HTTP {response.status_code})."
                 )
 
             if response.status_code != 200:
@@ -74,9 +76,9 @@ class AvitoParser:
             self.proxy_manager.report_success(proxy)
             return response.text, proxy
 
-        except requests.Errors.RequestsError as e:
+        except requests.RequestsError as e:
             self.proxy_manager.report_failure(proxy, 0, str(e))
-            raise Exception(f"Сетевая ошибка при запросе: {e}")
+            raise RuntimeError("Ошибка соединения с Avito") from None
 
     def parse_initial_data(self, html: str) -> Optional[Dict[str, Any]]:
         """Извлекает и декодирует JSON из window.__initialData__"""
@@ -207,7 +209,6 @@ class AvitoParser:
         json_data = self.parse_initial_data(html)
 
         if not json_data:
-            logger.warning("Не удалось найти JSON-данные в ответе страницы.")
-            return []
+            raise RuntimeError("Avito не вернул данные поисковой выдачи")
 
         return self.extract_items_from_json(json_data)

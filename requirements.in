@@ -1,0 +1,7 @@
+aiogram>=3,<4
+aiohttp>=3,<4
+beautifulsoup4>=4,<5
+cryptography>=44
+curl_cffi>=0.13
+lxml>=5
+psycopg[binary]>=3.2,<4

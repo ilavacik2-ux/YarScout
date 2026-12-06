@@ -49,7 +49,7 @@ def main():
     proxy_manager = ProxyManager()
     if args.proxy:
         proxy_manager.add_proxy(args.proxy)
-        logger.info(f"Добавлен прокси из аргументов: {args.proxy}")
+        logger.info("Прокси из аргументов загружен")
     elif os.path.exists(args.proxy_file):
         with open(args.proxy_file, "r", encoding="utf-8") as f:
             for line in f:

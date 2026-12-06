@@ -2,6 +2,7 @@
 Модуль форматирования карточек объявлений для Telegram (TelegramAlertFormatter).
 Генерирует стильные HTML-сообщения и inline-кнопки в стиле Рапиры.
 """
+from html import escape
 from typing import Dict, Any, List
 from .models import AdItem, SearchTask
 
@@ -12,7 +13,7 @@ class TelegramAlertFormatter:
         """Формирует HTML-текст для карточки Telegram."""
         seller_badge = "🏪 Магазин" if item.seller and item.seller.is_shop else "👤 Частное лицо"
         seller_name = item.seller.name if item.seller else "Не указан"
-        rating_str = f" ⭐ {item.seller.rating}" if item.seller and item.seller.rating else ""
+        rating_str = f" ⭐ {escape(str(item.seller.rating))}" if item.seller and item.seller.rating else ""
 
         location_parts = []
         if item.location:
@@ -22,13 +23,13 @@ class TelegramAlertFormatter:
         location_str = ", ".join(location_parts) if location_parts else "Локация не указана"
 
         lines = [
-            f"⚡ <b>Новое объявление!</b> [{task.name}]",
+            f"⚡ <b>Новое объявление!</b> [{escape(task.name)}]",
             "",
-            f"📦 <b>{item.title}</b>",
-            f"💰 <b>{item.price_formatted}</b>",
+            f"📦 <b>{escape(item.title)}</b>",
+            f"💰 <b>{escape(item.price_formatted)}</b>",
             "",
-            f"📍 {location_str}",
-            f"{seller_badge}: <b>{seller_name}</b>{rating_str}",
+            f"📍 {escape(location_str)}",
+            f"{seller_badge}: <b>{escape(seller_name)}</b>{rating_str}",
         ]
 
         if item.is_vas:

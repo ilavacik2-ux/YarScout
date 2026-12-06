@@ -1,0 +1,12 @@
+.env
+bot/storage.json
+proxies.txt
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+.venv/
+bot/storage.json.*
+.env.*
+!.env.example
+landing-glass/node_modules/

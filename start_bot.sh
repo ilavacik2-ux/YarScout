@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
+set -eu
 cd "$(dirname "$0")"
-echo "🦅 Запуск YarScout Telegram-бота..."
-python3 -m bot.main
+exec "${YARSCOUT_PYTHON:-./.venv/bin/python}" -m bot.main

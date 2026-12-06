@@ -3,7 +3,21 @@
 """
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict, Any
-from datetime import datetime
+from urllib.parse import urlsplit
+
+
+def valid_avito_url(url: str) -> bool:
+    if not isinstance(url, str) or not url or len(url) > 2048:
+        return False
+    if any(c.isspace() or ord(c) < 32 or c == chr(92) for c in url):
+        return False
+    try:
+        parts = urlsplit(url)
+        return parts.scheme == "https" and parts.netloc.lower() in {
+            "avito.ru", "www.avito.ru", "m.avito.ru"
+        }
+    except ValueError:
+        return False
 
 
 @dataclass
