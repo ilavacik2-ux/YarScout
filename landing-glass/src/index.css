@@ -322,17 +322,25 @@ body {
 
   .c3-grid {
     display: flex;
-    flex-direction: column;
-    width: 100%;
-    padding: 0;
-    gap: 16px;
-    margin-top: 32px;
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    width: 100vw;
+    padding: 4px 20px 12px;
+    gap: 14px;
+    margin-top: 28px;
+    scrollbar-width: none;
+  }
+
+  .c3-grid::-webkit-scrollbar {
+    display: none;
   }
 
   .c3-card {
-    flex: none;
-    width: 100%;
-    min-height: auto;
+    flex: 0 0 82vw;
+    max-width: 335px;
+    scroll-snap-align: center;
+    min-height: 490px;
     padding: 26px 20px;
     border-radius: 24px;
   }

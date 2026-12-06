@@ -378,7 +378,7 @@ export function RadarMockup() {
                     key={key}
                     type="button"
                     onClick={() => setActiveNav(key)}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition-colors ${
+                    className={`shrink-0 md:w-full flex items-center gap-2 px-3 py-2 md:py-2.5 rounded-xl text-xs transition-colors ${
                       isActive
                         ? 'bg-white/10 text-white font-medium'
                         : 'text-white/60 hover:bg-white/5 hover:text-white'

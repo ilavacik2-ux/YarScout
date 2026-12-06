@@ -141,7 +141,7 @@ export function Pricing() {
       <div
         role="radiogroup"
         aria-label="Срок подписки"
-        className="relative z-[4] mt-8 inline-flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-full border border-white/10 bg-black/50 backdrop-blur-md"
+        className="relative z-[4] mt-6 grid grid-cols-2 sm:inline-flex items-center justify-center gap-1.5 p-1.5 rounded-2xl sm:rounded-full border border-white/10 bg-black/50 backdrop-blur-md w-full max-w-[340px] sm:w-auto sm:max-w-none"
       >
         {TERMS.map((item) => {
           const active = item.months === term.months;

@@ -25,9 +25,9 @@ export function FeatureTriage() {
   return (
     <section
       id="triage"
-      className="relative z-10 max-w-[1360px] mx-auto px-6 md:px-10 py-20 md:py-28"
+      className="relative z-10 max-w-[1360px] mx-auto px-6 md:px-10 py-12 md:py-24"
     >
-      <div className="grid md:grid-cols-2 gap-10 md:gap-20 items-center">
+      <div className="grid md:grid-cols-2 gap-8 md:gap-20 items-center">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}

@@ -52,7 +52,7 @@ export function Testimonials() {
         </p>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-6">
+      <div className="flex md:grid md:grid-cols-3 gap-4 md:gap-6 overflow-x-auto snap-x snap-mandatory pb-2 -mx-6 px-6 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {testimonials.map((item, i) => (
           <motion.figure
             key={item.name}
@@ -60,7 +60,7 @@ export function Testimonials() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.6, delay: i * 0.08 }}
-            className="liquid-glass rounded-3xl p-7 flex flex-col justify-between bg-[#0e1218]/65"
+            className="liquid-glass rounded-3xl p-6 md:p-7 flex flex-col justify-between bg-[#0e1218]/65 shrink-0 w-[84vw] max-w-[340px] md:w-auto md:max-w-none snap-center"
           >
             <div>
               <div className="flex items-start justify-between gap-3">
