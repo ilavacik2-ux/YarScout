@@ -201,9 +201,11 @@ export function Pricing() {
               </div>
 
               <div className="c3-tier-large flex items-baseline gap-2">
-                <span>{plan.baseMonthly === 0 ? '0 ₽' : formatRub(discountedMonthly)}</span>
+                <span>{plan.baseMonthly === 0 ? '0 ₽' : formatRub(term.months === 1 ? discountedMonthly : total)}</span>
                 {plan.baseMonthly > 0 && (
-                  <span className="text-sm font-normal text-white/45">/ мес</span>
+                  <span className="text-sm font-normal text-white/45">
+                    {term.months === 1 ? '/ мес' : `/ ${term.label}`}
+                  </span>
                 )}
               </div>
 
@@ -212,7 +214,7 @@ export function Pricing() {
                   ? 'Бесплатно без привязки карты'
                   : term.months === 1
                     ? 'Помесячная подписка · отмена в 1 клик'
-                    : `Итого ${formatRub(total)} за ${term.label} · экономия ${formatRub(savings)}`}
+                    : `${formatRub(discountedMonthly)}/мес · экономия ${formatRub(savings)}`}
               </div>
 
               <div className="mt-5 px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-center gap-2 text-xs font-medium text-[#A4F4FD]">
