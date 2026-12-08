@@ -229,7 +229,7 @@ function renderAll() {
   const alerts = d.alerts || [];
   const blocked = d.blocked_sellers || [];
 
-  const username = d.bot_username || "yarvito_bot";
+  const username = d.bot_username || "yarscout_bot";
   document.querySelectorAll("[data-bot-link]").forEach(link => {
     link.hidden = !/^[a-zA-Z0-9_]{1,32}$/.test(username);
     if (!link.hidden) link.href = "https://t.me/" + username + (link.dataset.start ? "?start=" + encodeURIComponent(link.dataset.start) : "");
