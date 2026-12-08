@@ -213,3 +213,21 @@ class WebApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
         error = await self.client.get("/api/admin/overview")
         self.assertEqual(error.headers["X-Content-Type-Options"], "nosniff")
+
+    async def test_device_limit_blocks_sixth_session(self):
+        for i in range(5):
+            other_client = await self.make_client()
+            origin = {"Origin": str(other_client.make_url("/").origin())}
+            code = self.storage.create_auth_code(12)
+            resp = await other_client.post(
+                "/api/auth/code",
+                json={"code": code},
+                headers={**origin, "User-Agent": f"Mozilla/5.0 (Macintosh) Chrome/{i}"},
+            )
+            self.assertEqual(resp.status, 200)
+        sixth_client = await self.make_client()
+        origin6 = {"Origin": str(sixth_client.make_url("/").origin())}
+        code6 = self.storage.create_auth_code(12)
+        resp6 = await sixth_client.post("/api/auth/code", json={"code": code6}, headers=origin6)
+        self.assertEqual(resp6.status, 403)
+        self.assertIn("5", (await resp6.json())["error"])

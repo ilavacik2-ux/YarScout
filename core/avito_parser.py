@@ -83,20 +83,24 @@ class AvitoParser:
     def parse_initial_data(self, html: str) -> Optional[Dict[str, Any]]:
         """Извлекает и декодирует JSON из window.__initialData__"""
         # Вариант 1: window.__initialData__ = "..."
-        match = re.search(r'window\.__initialData__\s*=\s*["\'](.*?)["\'];', html)
+        match = re.search(r'window\.__initialData__\s*=\s*["\'](.*?)["\'];', html, re.DOTALL)
         if match:
             encoded_str = match.group(1)
             decoded_str = urllib.parse.unquote(encoded_str)
             try:
-                return json.loads(decoded_str)
+                parsed = json.loads(decoded_str)
+                if isinstance(parsed, dict):
+                    return parsed
             except Exception as e:
                 logger.error(f"Ошибка парсинга декодированного JSON __initialData__: {e}")
 
         # Вариант 2: <script id="__NEXT_DATA__" type="application/json">...</script>
-        next_match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html)
+        next_match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.DOTALL)
         if next_match:
             try:
-                return json.loads(next_match.group(1))
+                parsed = json.loads(next_match.group(1))
+                if isinstance(parsed, dict):
+                    return parsed
             except Exception as e:
                 logger.error(f"Ошибка парсинга __NEXT_DATA__: {e}")
 
@@ -107,65 +111,85 @@ class AvitoParser:
         items_raw: List[Dict[str, Any]] = []
 
         # Поиск по ключам каталога
-        for key, value in data.items():
+        for value in data.values():
             if not isinstance(value, dict):
                 continue
 
             # Ищем блок каталога
-            catalog = value.get("data", {}).get("catalog", {})
-            if "items" in catalog and isinstance(catalog["items"], list):
+            data_block = value.get("data")
+            catalog = data_block.get("catalog") if isinstance(data_block, dict) else None
+            if isinstance(catalog, dict) and isinstance(catalog.get("items"), list):
                 items_raw = catalog["items"]
                 break
 
             # Альтернативная структура в некоторых версиях API
-            if "items" in value and isinstance(value["items"], list):
+            if isinstance(value.get("items"), list):
                 items_raw = value["items"]
                 break
 
         parsed_items: List[AdItem] = []
 
         for raw in items_raw:
+            if not isinstance(raw, dict):
+                continue
             # Пропускаем баннеры и промо-вставки без заголовка
             if not raw.get("title") or not raw.get("id"):
                 continue
 
-            item_id = str(raw.get("id"))
-            title = str(raw.get("title", "")).strip()
+            item_id = str(raw["id"])
+            title = str(raw["title"]).strip()
 
             # Извлечение цены
             price_val = 0
-            price_detailed = raw.get("priceDetailed", {})
+            price_detailed = raw.get("priceDetailed")
             if isinstance(price_detailed, dict):
-                price_val = price_detailed.get("value", 0) or 0
-                price_str = price_detailed.get("string", f"{price_val} ₽")
+                raw_val = price_detailed.get("value", 0)
+                if isinstance(raw_val, (int, float)):
+                    price_val = int(raw_val)
+                elif isinstance(raw_val, str):
+                    digits = re.sub(r"\D", "", raw_val)
+                    price_val = int(digits) if digits else 0
+                price_str = str(price_detailed.get("string") or f"{price_val} ₽")
             else:
-                price_str = str(raw.get("price", "Цена не указана"))
+                raw_price = raw.get("price")
+                if isinstance(raw_price, (int, float)):
+                    price_val = int(raw_price)
+                    price_str = f"{price_val} ₽"
+                else:
+                    price_str = str(raw_price or "Цена не указана")
+                    digits = re.sub(r"\D", "", price_str)
+                    if digits:
+                        price_val = int(digits)
 
             # Ссылка
-            url_path = raw.get("urlPath", "")
+            url_path = str(raw.get("urlPath") or "")
             full_url = f"https://www.avito.ru{url_path}" if url_path.startswith("/") else url_path
 
             # Фотографии
             images: List[str] = []
-            raw_images = raw.get("images", [])
-            for img in raw_images:
-                if isinstance(img, dict):
-                    # Берем максимальное разрешение
-                    best_size = img.get("1280x960") or img.get("640x480") or img.get("140x105")
-                    if best_size:
-                        images.append(best_size)
-                elif isinstance(img, str):
-                    images.append(img)
+            raw_images = raw.get("images") or []
+            if isinstance(raw_images, list):
+                for img in raw_images:
+                    if isinstance(img, dict):
+                        best_size = img.get("1280x960") or img.get("640x480") or img.get("140x105")
+                        if isinstance(best_size, str) and best_size:
+                            images.append(best_size)
+                    elif isinstance(img, str) and img:
+                        images.append(img)
 
             # Локация и метро
-            geo = raw.get("geo", {})
-            location_name = geo.get("geoReferences", [{}])[0].get("content", "") if geo.get("geoReferences") else ""
-            metro_name = None
-            if "metro" in raw:
-                metro_name = raw.get("metro", {}).get("name")
+            geo = raw.get("geo")
+            refs = geo.get("geoReferences") if isinstance(geo, dict) else None
+            first_ref = refs[0] if isinstance(refs, list) and refs else None
+            location_name = str(first_ref.get("content", "")) if isinstance(first_ref, dict) else ""
+
+            metro = raw.get("metro")
+            metro_name = metro.get("name") if isinstance(metro, dict) else None
 
             # Продавец
-            seller_raw = raw.get("seller", {})
+            seller_raw = raw.get("seller")
+            if not isinstance(seller_raw, dict):
+                seller_raw = {}
             is_shop = bool(
                 raw.get("isShop", False)
                 or seller_raw.get("isCompany", False)
@@ -183,12 +207,14 @@ class AvitoParser:
             )
 
             # Флаг продвижения / поднятия (VAS)
-            is_vas = bool(raw.get("iva", {}).get("vas") or raw.get("vas") or raw.get("isHighlight"))
+            iva = raw.get("iva")
+            iva_vas = iva.get("vas") if isinstance(iva, dict) else None
+            is_vas = bool(iva_vas or raw.get("vas") or raw.get("isHighlight"))
 
             ad_item = AdItem(
                 id=item_id,
                 title=title,
-                price=int(price_val),
+                price=price_val,
                 price_formatted=price_str,
                 url=full_url,
                 images=images,
@@ -205,7 +231,7 @@ class AvitoParser:
 
     def parse_url(self, url: str) -> List[AdItem]:
         """Основной метод: принимает URL поиска и возвращает структурированный список объявлений"""
-        html, used_proxy = self.fetch_page(url)
+        html, _ = self.fetch_page(url)
         json_data = self.parse_initial_data(html)
 
         if not json_data:

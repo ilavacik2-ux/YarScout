@@ -147,3 +147,28 @@ class FileStorageTests(unittest.TestCase):
         self.assertEqual(ok["balance"], 510)
         self.assertEqual(store.get_user_plan(15)["name"], "pro")
 
+    def test_five_device_limit_and_revocation(self):
+        store = self.store()
+        devices = []
+        for idx in range(5):
+            code = store.create_auth_code(25, "devuser")
+            res = store.verify_auth_code(code, device_name=f"Device {idx + 1}", ip="127.0.0.1")
+            self.assertIn("token", res)
+            devices.append(res)
+        self.assertEqual(len(store.list_user_devices(25)), 5)
+
+        sixth_code = store.create_auth_code(25, "devuser")
+        blocked = store.verify_auth_code(sixth_code, device_name="Device 6", ip="127.0.0.1")
+        self.assertEqual(blocked["error"], "device_limit")
+        self.assertEqual(blocked["limit"], 5)
+
+        self.assertTrue(store.revoke_device(25, devices[0]["device_id"]))
+        self.assertIsNone(store.get_user_by_session(devices[0]["token"]))
+        self.assertEqual(len(store.list_user_devices(25)), 4)
+
+        retry_code = store.create_auth_code(25, "devuser")
+        res6 = store.verify_auth_code(retry_code, device_name="Device 6", ip="127.0.0.1")
+        self.assertIn("token", res6)
+        self.assertEqual(store.revoke_all_devices(25), 5)
+        self.assertEqual(store.list_user_devices(25), [])
+

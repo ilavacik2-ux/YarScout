@@ -267,15 +267,42 @@
       <!-- BROADCAST -->
       <div class="section" id="broadcast" hidden>
         <div class="section-head">
-          <h2 class="section-title">Рассылка всем пользователям в Telegram</h2>
+          <h2 class="section-title">Рассылка и новости в Telegram</h2>
+          <div class="promo-actions">
+            <button class="btn btn-secondary btn-sm" type="button" id="tplUpdateBtn">Шаблон: Обновление</button>
+            <button class="btn btn-secondary btn-sm" type="button" id="tplSaleBtn">Шаблон: Скидка</button>
+          </div>
         </div>
-        <form id="broadcastForm" class="liquid-glass" style="border-radius: 22px; padding: 22px; display: grid; gap: 14px;">
+        <form id="broadcastForm" class="liquid-glass" style="border-radius: 22px; padding: 22px; display: grid; gap: 16px;">
           <label style="display: grid; gap: 8px; font-size: 12px; color: var(--muted);">
-            <span>Текст уведомления (скидка, акция, обновление)</span>
-            <textarea class="input" id="broadcastText" rows="4" maxlength="2000" placeholder="Например: 🔥 Скидка 10% на тарифы Pro и Team весь месяц! Активируйте промокод YAR10 прямо в боте." required style="resize: vertical; min-height: 110px;"></textarea>
+            <span>Текст уведомления (поддерживает HTML: &lt;b&gt;жирный&lt;/b&gt;, &lt;code&gt;код&lt;/code&gt;)</span>
+            <textarea class="input" id="broadcastText" rows="5" maxlength="2000" placeholder="Например: 🚀 <b>Ночное обновление YarScout</b>&#10;Мы ускорили перехват по Москве и обновили пул RU-прокси." required style="resize: vertical; min-height: 120px;"></textarea>
           </label>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;">
+            <label style="display: grid; gap: 6px; font-size: 12px; color: var(--muted);">
+              <span>Заголовок карточки (необяз.)</span>
+              <input class="input" id="cardTitle" maxlength="48" placeholder="СКИДКА МЕСЯЦА" />
+            </label>
+            <label style="display: grid; gap: 6px; font-size: 12px; color: var(--muted);">
+              <span>Подзаголовок (необяз.)</span>
+              <input class="input" id="cardSubtitle" maxlength="48" placeholder="ТАРИФЫ PRO И TEAM" />
+            </label>
+            <label style="display: grid; gap: 6px; font-size: 12px; color: var(--muted);">
+              <span>Крупный бейдж</span>
+              <input class="input tabular" id="cardMetric" maxlength="10" placeholder="-15%" />
+            </label>
+            <label style="display: grid; gap: 6px; font-size: 12px; color: var(--muted);">
+              <span>Цвет акцента</span>
+              <select class="input" id="cardAccent">
+                <option value="cyan">Бирюзовый (Новости)</option>
+                <option value="amber">Янтарный (Важно / Акция)</option>
+              </select>
+            </label>
+          </div>
+
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-            <span class="row-note">Сообщение придёт всем активным пользователям бота в личный чат.</span>
+            <span class="row-note">Если указан заголовок или бейдж — бот сам нарисует PNG-карточку и прикрепит кнопку «Главное меню».</span>
             <button class="btn btn-primary" type="submit" id="broadcastSubmit">Отправить всем</button>
           </div>
         </form>

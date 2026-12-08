@@ -60,6 +60,8 @@ class RapiraBrain:
                 "title": item.title,
                 "price": item.price,
                 "photo_url": item.main_image,
+                "seller_id": item.seller.id if item.seller else "",
+                "is_shop": bool(item.seller and item.seller.is_shop),
                 "message_html": TelegramAlertFormatter.format_message(item, task),
                 "inline_keyboard": TelegramAlertFormatter.format_keyboard(item, task),
                 "item": item

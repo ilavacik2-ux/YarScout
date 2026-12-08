@@ -1,6 +1,7 @@
 """
 Фоновый воркер мониторинга (BotWorker).
-Периодически опрашивает Авито через RapiraBrain и рассылает карточки в Telegram.
+Периодически опрашивает Авито через RapiraBrain, рассылает карточки в Telegram
+и отправляет автоматические сервисные уведомления о статусе подписки.
 """
 import asyncio
 import logging
@@ -8,9 +9,10 @@ import time
 from typing import Optional
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup
 
-from core import RapiraBrain, AvitoBlockException
+from core import AvitoBlockException, RapiraBrain
+from .cards import render_status_card
 from .storage import BotStorage
 
 logger = logging.getLogger("BotWorker")
@@ -22,6 +24,20 @@ class BotWorker:
         self.storage = storage
         self.brain = brain or RapiraBrain()
         self.is_running = False
+        self._last_notice_check = 0.0
+        self._seed_deduplicator()
+
+    def _seed_deduplicator(self) -> None:
+        """Восстанавливает уже отправленные объявления из хранилища, чтобы не слать дубли после рестарта."""
+        try:
+            for user in self.storage.get_all_users_summary():
+                for alert in self.storage.get_user_alerts(user["user_id"], limit=30):
+                    tid = alert.get("task_id")
+                    iid = alert.get("item_id")
+                    if tid is not None and iid:
+                        self.brain.deduplicator.mark_seen(int(tid), str(iid))
+        except Exception:
+            logger.debug("Не удалось предзагрузить историю дедупликации")
 
     def build_inline_keyboard(self, raw_buttons: list) -> InlineKeyboardMarkup:
         """Конвертирует сырые словари кнопок в InlineKeyboardMarkup aiogram."""
@@ -37,6 +53,92 @@ class BotWorker:
                 inline_keyboard.append(row_buttons)
         return InlineKeyboardMarkup(inline_keyboard=inline_keyboard)
 
+    async def check_lifecycle_notifications(self) -> None:
+        """Автоматически отправляет красивые карточки при 50% триала, за 3 часа и по истечении."""
+        now = time.time()
+        if now - self._last_notice_check < 60:
+            return
+        self._last_notice_check = now
+
+        promo_kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text="⚡ Подключить Pro — 1 490 ₽", callback_data="select_plan:pro")],
+                [InlineKeyboardButton(text="🎟 Ввести промокод", callback_data="btn_promo"),
+                 InlineKeyboardButton(text="🏠 Главное меню", callback_data="btn_main_menu")],
+            ]
+        )
+
+        for user in self.storage.get_all_users_summary():
+            uid = int(user["user_id"])
+            if uid <= 0 or not user.get("is_active", True):
+                continue
+            plan = user.get("plan") or {}
+            status = plan.get("status")
+            ends_at = plan.get("trial_ends_at")
+
+            if status == "trial" and ends_at:
+                remaining = ends_at - now
+                if 3 * 3600 < remaining <= 24 * 3600 and self.storage.claim_notice(uid, "trial_50"):
+                    card = render_status_card(
+                        title="ТРИАЛ\nНА ИСХОДЕ",
+                        subtitle="24 ЧАСА ИЗ 48 ЧАСОВ",
+                        metric="50%",
+                        metric_caption="ОСТАЛОСЬ",
+                        accent="amber",
+                    )
+                    caption = (
+                        "⏳ <b>Осталось 50% пробного периода (24 часа)</b>\n\n"
+                        "Ваши радары продолжают ловить выгодные лоты на Avito. "
+                        "Чтобы мониторинг не остановился после завершения триала, выберите тариф Pro или Team."
+                    )
+                    await self._send_notice_photo(uid, card, "trial-50.png", caption, promo_kb)
+                elif 0 < remaining <= 3 * 3600 and self.storage.claim_notice(uid, "trial_3h"):
+                    card = render_status_card(
+                        title="СКОРО\nЗАВЕРШЕНИЕ",
+                        subtitle="ОСТАЛОСЬ МЕНЕЕ 3 ЧАСОВ",
+                        metric="3Ч",
+                        metric_caption="ДО ПАУЗЫ",
+                        accent="amber",
+                    )
+                    caption = (
+                        "⚡ <b>До завершения пробного доступа осталось меньше 3 часов</b>\n\n"
+                        "Активируйте подписку заранее — все настроенные радары и фильтры сохранятся без перерыва."
+                    )
+                    await self._send_notice_photo(uid, card, "trial-3h.png", caption, promo_kb)
+            elif status == "expired" and user.get("radars_total", 0) > 0:
+                if self.storage.claim_notice(uid, "trial_expired"):
+                    card = render_status_card(
+                        title="РАДАРЫ\nНА ПАУЗЕ",
+                        subtitle="ПРОБНЫЙ ПЕРИОД ЗАВЕРШЕН",
+                        metric="0%",
+                        metric_caption="ОСТАЛОСЬ",
+                        accent="amber",
+                    )
+                    caption = (
+                        "⏸ <b>Пробный период завершён — радары поставлены на паузу</b>\n\n"
+                        "Все ваши поиски и чёрный список сохранены. Выберите тариф Pro или Team, чтобы мгновенно возобновить перехват."
+                    )
+                    await self._send_notice_photo(uid, card, "trial-end.png", caption, promo_kb)
+
+    async def _send_notice_photo(
+        self,
+        chat_id: int,
+        png_bytes: bytes,
+        filename: str,
+        caption: str,
+        reply_markup: InlineKeyboardMarkup,
+    ) -> None:
+        try:
+            await self.bot.send_photo(
+                chat_id=chat_id,
+                photo=BufferedInputFile(png_bytes, filename=filename),
+                caption=caption,
+                reply_markup=reply_markup,
+                parse_mode="HTML",
+            )
+        except Exception:
+            logger.debug("Не удалось отправить сервисное уведомление пользователю %s", chat_id)
+
     async def run_worker(self, interval: int = 15, task_delay: float = 1.5):
         self.is_running = True
         logger.info(f"Фоновый воркер мониторинга запущен (интервал: {interval} сек, задержка между задачами: {task_delay} сек)")
@@ -44,6 +146,7 @@ class BotWorker:
 
         while self.is_running:
             try:
+                await self.check_lifecycle_notifications()
                 source_limited = False
                 tasks = self.storage.get_all_active_search_tasks()
                 if tasks:
@@ -58,8 +161,6 @@ class BotWorker:
                     if not chat_id:
                         continue
 
-                    # Запускаем обработку через RapiraBrain
-                    # Оборачиваем синхронный парсинг в отдельный поток, чтобы не блокировать asyncio loop
                     user_id = task_info["user_id"]
                     if source_limited:
                         self.storage.record_scan_result(user_id, task.id, "source_limited")
@@ -89,6 +190,8 @@ class BotWorker:
                             "location": item.location if item else "",
                             "url": item.url if item else "",
                             "photo_url": alert.get("photo_url"),
+                            "seller_id": alert.get("seller_id") or (item.seller.id if item and item.seller else ""),
+                            "is_shop": alert.get("is_shop", bool(item and item.seller and item.seller.is_shop)),
                             "ts": time.time(),
                         }, require_active=True)
                         if not recorded:

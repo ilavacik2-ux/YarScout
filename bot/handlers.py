@@ -14,7 +14,7 @@ from aiogram.types import (
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 
-from .storage import BotStorage, PLANS, RadarLimitReached, TrialExpired
+from .storage import BotStorage, MAX_DEVICES_PER_USER, PLANS, RadarLimitReached, TrialExpired
 from .config import WEB_APP_URL
 from core.models import valid_avito_url
 
@@ -133,12 +133,14 @@ async def cb_profile(event: Message | CallbackQuery, storage: BotStorage):
     active = sum(1 for t in tasks if t.get("is_active", True))
     plan = info["plan"]
 
+    devices = storage.list_user_devices(user_id)
     uname = f"@{escape(info['username'])}" if info.get("username") else "не указан"
     text = (
         "👤 <b>Профиль оператора</b>\n\n"
         f"• <b>Telegram:</b> {uname} (<code>{user_id}</code>)\n"
         f"{account_dates(info)}\n"
         f"• <b>Тариф:</b> {plan['label']} (до {plan['max_radars']} радаров)\n"
+        f"• <b>Устройства:</b> {len(devices)} / {MAX_DEVICES_PER_USER} подключено\n"
         f"• <b>Баланс:</b> <b>{info['balance']} ₽</b>\n"
         f"• <b>Радары:</b> {active} активных / {len(tasks)} всего\n\n"
         "<i>Все изменения на сайте и в боте синхронизируются мгновенно.</i>"
@@ -146,7 +148,8 @@ async def cb_profile(event: Message | CallbackQuery, storage: BotStorage):
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="💳 Сменить тариф", callback_data="btn_tariffs"),
          InlineKeyboardButton(text="🎟 Ввести промокод", callback_data="btn_promo")],
-        [InlineKeyboardButton(text="🔑 Код для сайта", callback_data="btn_web_login")],
+        [InlineKeyboardButton(text=f"📱 Устройства ({len(devices)}/{MAX_DEVICES_PER_USER})", callback_data="btn_devices"),
+         InlineKeyboardButton(text="🔑 Код для сайта", callback_data="btn_web_login")],
         [InlineKeyboardButton(text="⬅️ Назад", callback_data="btn_main_menu")],
     ])
     if isinstance(event, CallbackQuery):
@@ -154,6 +157,65 @@ async def cb_profile(event: Message | CallbackQuery, storage: BotStorage):
         await event.answer()
     else:
         await event.answer(text, reply_markup=kb, parse_mode="HTML")
+
+
+@router.callback_query(F.data == "btn_devices")
+@router.message(Command("devices"))
+async def cb_devices(event: Message | CallbackQuery, storage: BotStorage):
+    user_id = event.from_user.id
+    storage.register_user(user_id, event.from_user.username, event.from_user.first_name)
+    devices = storage.list_user_devices(user_id)
+    buttons = []
+    if not devices:
+        text = (
+            f"📱 <b>Подключённые устройства (0/{MAX_DEVICES_PER_USER})</b>\n\n"
+            "Сейчас нет активных веб-сессий.\n"
+            f"К одному аккаунту можно подключить до <b>{MAX_DEVICES_PER_USER} устройств</b> одновременно."
+        )
+    else:
+        lines = [
+            f"📱 <b>Подключённые устройства ({len(devices)}/{MAX_DEVICES_PER_USER})</b>\n",
+            f"Лимит: <b>{MAX_DEVICES_PER_USER} устройств</b> на одну подписку.\n",
+        ]
+        for idx, dev in enumerate(devices, 1):
+            dt = datetime.fromtimestamp(dev["created_at"], MOSCOW_TIME).strftime("%d.%m %H:%M") if dev.get("created_at") else "—"
+            name = escape(dev.get("device_name") or "Веб-устройство")
+            lines.append(f"{idx}. <b>{name}</b> · вход {dt} МСК")
+            if dev.get("device_id"):
+                buttons.append([
+                    InlineKeyboardButton(
+                        text=f"❌ Отключить: {dev.get('device_name', 'Устройство')[:22]}",
+                        callback_data=f"revoke_device:{dev['device_id']}",
+                    )
+                ])
+        text = "\n".join(lines)
+        buttons.append([InlineKeyboardButton(text="🗑 Отключить все устройства", callback_data="revoke_all_devices")])
+
+    buttons.append([InlineKeyboardButton(text="👤 Профиль", callback_data="btn_profile"),
+                    InlineKeyboardButton(text="🏠 Главное меню", callback_data="btn_main_menu")])
+    kb = InlineKeyboardMarkup(inline_keyboard=buttons)
+    if isinstance(event, CallbackQuery):
+        await event.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+        await event.answer()
+    else:
+        await event.answer(text, reply_markup=kb, parse_mode="HTML")
+
+
+@router.callback_query(F.data.regexp(r"^revoke_device:[a-f0-9]{4,16}$"))
+async def cb_revoke_device(call: CallbackQuery, storage: BotStorage):
+    device_id = call.data.split(":", 1)[1]
+    if storage.revoke_device(call.from_user.id, device_id):
+        await call.answer("Устройство отключено")
+    else:
+        await call.answer("Сессия уже завершена", show_alert=True)
+    await cb_devices(call, storage)
+
+
+@router.callback_query(F.data == "revoke_all_devices")
+async def cb_revoke_all_devices(call: CallbackQuery, storage: BotStorage):
+    count = storage.revoke_all_devices(call.from_user.id)
+    await call.answer(f"Отключено устройств: {count}")
+    await cb_devices(call, storage)
 
 
 async def show_plan_checkout(event: Message | CallbackQuery, storage: BotStorage, plan_key: str):

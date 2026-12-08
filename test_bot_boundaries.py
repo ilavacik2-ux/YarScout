@@ -140,3 +140,50 @@ class RadarLifecycleTests(IsolatedAsyncioTestCase):
             self.assertEqual(store.get_task(radar)["scan_status"], "ok")
             self.assertEqual(store.get_user_alerts(12)[0]["item_id"], "42")
             self.assertEqual(bot.send_message.await_args.kwargs["chat_id"], 12)
+
+    async def test_lifecycle_trial_notification_sends_card_once(self):
+        with TemporaryDirectory() as tmp, patch.dict(os.environ, {
+            "DATABASE_URL": "", "STORAGE_ENCRYPTION_KEY": Fernet.generate_key().decode(),
+        }):
+            now = 1700000000
+            with patch("bot.storage.time.time", return_value=now - 25 * 3600):
+                store = BotStorage(str(Path(tmp, "store.json")))
+                store.register_user(33, "pilot", "Тимур")
+            bot = AsyncMock()
+            worker = BotWorker(bot, store, Mock())
+            with patch("bot.worker.time.time", return_value=now), patch("bot.storage.time.time", return_value=now):
+                await worker.check_lifecycle_notifications()
+                worker._last_notice_check = 0
+                await worker.check_lifecycle_notifications()
+            self.assertEqual(bot.send_photo.await_count, 1)
+            photo_arg = bot.send_photo.await_args.kwargs["photo"]
+            self.assertTrue(photo_arg.data.startswith(b"\x89PNG\r\n\x1a\n"))
+
+    def test_parser_handles_null_fields_safely(self):
+        from core import AvitoParser
+        parser = AvitoParser()
+        items = parser.extract_items_from_json({
+            "root": {
+                "data": {
+                    "catalog": {
+                        "items": [
+                            {
+                                "id": 999,
+                                "title": "Xbox Series S",
+                                "priceDetailed": {"value": "21 500", "string": "21 500 ₽"},
+                                "urlPath": "/moskva/igry/xbox_999",
+                                "geo": {"geoReferences": []},
+                                "metro": None,
+                                "seller": None,
+                                "iva": None,
+                                "images": None,
+                            }
+                        ]
+                    }
+                }
+            }
+        })
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].price, 21500)
+        self.assertEqual(items[0].location, "")
+        self.assertIsNone(items[0].metro)

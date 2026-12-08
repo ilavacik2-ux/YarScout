@@ -18,7 +18,8 @@ from yarl import URL
 from core.filter_engine import FilterEngine
 from core.avito_parser import AvitoBlockException
 from core.models import SearchTask, valid_avito_url
-from .storage import BotStorage, PLANS, RadarLimitReached, TrialExpired
+from .cards import render_status_card
+from .storage import BotStorage, MAX_DEVICES_PER_USER, PLANS, RadarLimitReached, TrialExpired
 
 logger = logging.getLogger("WebAppAPI")
 WEBAPP_DIR = Path(__file__).resolve().parent.parent / "webapp"
@@ -105,7 +106,7 @@ def public_radar(task):
 
 
 def display_item(record):
-    result = select_fields(record, "title", "task_name", "location", "ts", "price_formatted", "is_shop")
+    result = select_fields(record, "title", "task_name", "location", "ts", "price_formatted", "is_shop", "seller_id")
     result["url"] = record["url"] if valid_avito_url(record.get("url")) else ""
     result["photo_url"] = None
     photo = record.get("photo_url")
@@ -118,6 +119,40 @@ def display_item(record):
         except ValueError:
             pass
     return result
+
+
+def describe_user_agent(ua: str) -> str:
+    low = (ua or "").lower()
+    os_name = "Устройство"
+    if "iphone" in low:
+        os_name = "iPhone"
+    elif "ipad" in low:
+        os_name = "iPad"
+    elif "android" in low:
+        os_name = "Android"
+    elif "mac os" in low or "macintosh" in low:
+        os_name = "macOS"
+    elif "windows" in low:
+        os_name = "Windows"
+    elif "linux" in low:
+        os_name = "Linux"
+
+    browser = "Браузер"
+    if "telegram" in low or "tgweb" in low:
+        browser = "Telegram"
+    elif "edg/" in low:
+        browser = "Edge"
+    elif "opr/" in low or "opera" in low:
+        browser = "Opera"
+    elif "yabrowser" in low:
+        browser = "Yandex"
+    elif "chrome" in low or "crios" in low:
+        browser = "Chrome"
+    elif "firefox" in low or "fxios" in low:
+        browser = "Firefox"
+    elif "safari" in low:
+        browser = "Safari"
+    return f"{os_name} · {browser}"
 
 
 def public_promo(promo):
@@ -182,7 +217,7 @@ BODY_FIELDS = {
     "admin_balance": ({"amount"}, set()),
     "admin_toggle": ({"is_active"}, set()),
     "admin_create_promo": ({"code", "type", "value"}, {"max_uses"}),
-    "admin_broadcast": ({"text"}, set()),
+    "admin_broadcast": ({"text"}, {"card_title", "card_subtitle", "card_metric", "card_caption", "card_accent"}),
 }
 
 
@@ -386,9 +421,15 @@ def create_api_app(
         code = request["body"]["code"]
         if not isinstance(code, str) or not re.fullmatch(r"[0-9]{6}", code):
             raise ApiError(400, "Введите шестизначный код из бота")
-        result = storage.verify_auth_code(code)
+        device_name = describe_user_agent(request.headers.get("User-Agent", ""))
+        result = storage.verify_auth_code(code, device_name=device_name, ip=request["client_ip"])
         if not result:
             raise ApiError(401, "Код неверный или устарел")
+        if result.get("error") == "device_limit":
+            raise ApiError(
+                403,
+                f"Достигнут лимит подключений ({result['limit']} устройств на аккаунт). Отключите лишнее устройство в боте (/devices).",
+            )
         if not storage.is_user_active(result["user_id"]):
             storage.revoke_session(result["token"])
             raise ApiError(403, "Учётная запись заблокирована")
@@ -406,6 +447,7 @@ def create_api_app(
     async def handle_state(request):
         uid = request["uid"]
         tasks, alerts, blocked = [], [], []
+        devices_count = 0
         user = {"is_linked": False}
         plan = {"name": "free", **PLANS["free"]}
         if uid is not None:
@@ -415,9 +457,11 @@ def create_api_app(
             tasks = [public_radar(t) for t in storage.get_user_tasks(uid)]
             alerts = [display_item(a) for a in storage.get_user_alerts(uid, limit=20)]
             blocked = storage.get_blocked_sellers(uid)
+            devices_count = len(storage.list_user_devices(uid))
         return web.json_response({
             "ok": True, "user": user, "bot_username": bot_username, "poll_interval": poll_interval,
             "plan": plan, "plans": PLANS, "radars": tasks, "alerts": alerts, "blocked_sellers": blocked,
+            "devices_count": devices_count, "max_devices": MAX_DEVICES_PER_USER,
             "active_count": sum(1 for t in tasks if t.get("is_active", True)), "total_count": len(tasks),
         })
 
@@ -625,10 +669,35 @@ def create_api_app(
         return web.json_response({"ok": True, "code": code})
 
     async def handle_admin_broadcast(request):
-        text = require_text(request["body"].get("text", ""), 2000)
+        body = request["body"]
+        raw_text = body.get("text", "")
+        if not isinstance(raw_text, str) or not raw_text.strip() or len(raw_text) > 2000:
+            raise ApiError(400, "Укажите текст уведомления (до 2000 символов)")
+        text = raw_text.strip()
+        card_title = str(body.get("card_title") or "").strip()[:48]
+        card_subtitle = str(body.get("card_subtitle") or "").strip()[:48]
+        card_metric = str(body.get("card_metric") or "").strip()[:10]
+        card_caption = str(body.get("card_caption") or "").strip()[:24]
+        card_accent = "amber" if body.get("card_accent") == "amber" else "cyan"
         if not bot_token:
             raise ApiError(400, "BOT_TOKEN не настроен. Запустите сервер с токеном Telegram-бота.")
         from aiogram import Bot
+        from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup
+
+        menu_kb = InlineKeyboardMarkup(
+            inline_keyboard=[[InlineKeyboardButton(text="🏠 Главное меню", callback_data="btn_main_menu")]]
+        )
+        card_bytes = (
+            render_status_card(
+                title=card_title or "YARSCOUT",
+                subtitle=card_subtitle,
+                metric=card_metric or "NEW",
+                metric_caption=card_caption,
+                accent=card_accent,
+            )
+            if (card_title or card_metric)
+            else None
+        )
 
         users = [u for u in storage.get_all_users_summary() if u.get("is_active", True) and int(u["user_id"]) > 0]
         sent = 0
@@ -636,7 +705,21 @@ def create_api_app(
         async with Bot(token=bot_token).context() as tg_bot:
             for u in users:
                 try:
-                    await tg_bot.send_message(chat_id=int(u["user_id"]), text=text)
+                    if card_bytes:
+                        await tg_bot.send_photo(
+                            chat_id=int(u["user_id"]),
+                            photo=BufferedInputFile(card_bytes, filename="yarscout-news.png"),
+                            caption=text[:1024],
+                            reply_markup=menu_kb,
+                            parse_mode="HTML",
+                        )
+                    else:
+                        await tg_bot.send_message(
+                            chat_id=int(u["user_id"]),
+                            text=text,
+                            reply_markup=menu_kb,
+                            parse_mode="HTML",
+                        )
                     sent += 1
                 except Exception:
                     failed += 1

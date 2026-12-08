@@ -52,7 +52,9 @@ class Deduplicator:
             except Exception:
                 pass
 
-        # In-memory сохранение
+        # In-memory сохранение (ограничиваем рост словаря при долгой работе)
+        if len(self._memory_cache) > 50000:
+            self.cleanup_expired()
         self._memory_cache[key] = time.time() + self.default_ttl
 
     def cleanup_expired(self) -> None:

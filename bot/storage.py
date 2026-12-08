@@ -16,6 +16,7 @@ PLANS: Dict[str, Dict[str, Any]] = {
 }
 
 SESSION_TTL = 24 * 3600
+MAX_DEVICES_PER_USER = 5
 TRIAL_DURATION = 48 * 3600
 LEGACY_TRIAL_DURATION = 72 * 3600
 
@@ -163,7 +164,7 @@ class BotStorage:
                 return int(entry["user_id"])
         return None
 
-    def verify_auth_code(self, code):
+    def verify_auth_code(self, code, *, device_name="Браузер", ip=""):
         with self.backend.transaction(write=True) as tx:
             uid = self._consume_code(tx, "auth_codes", code.strip())
             if uid is None:
@@ -171,12 +172,28 @@ class BotStorage:
             user = tx.get("users", uid)
             if not user or not user.get("is_active", True):
                 return None
-            token = secrets.token_urlsafe(32)
             now = time.time()
             tx.purge_expired("sessions", now)
-            tx.put("sessions", self.cipher.index("sessions", token),
-                   {"user_id": uid, "expires_at": now + SESSION_TTL})
-            return {"token": token, "user_id": uid}
+            active = [s for s in tx.values("sessions", owner=uid) if s.get("expires_at", 0) > now]
+            if len(active) >= MAX_DEVICES_PER_USER:
+                return {
+                    "error": "device_limit",
+                    "limit": MAX_DEVICES_PER_USER,
+                    "active_count": len(active),
+                }
+            token = secrets.token_urlsafe(32)
+            token_index = self.cipher.index("sessions", token)
+            device_id = secrets.token_hex(4)
+            tx.put("sessions", token_index, {
+                "user_id": uid,
+                "token_index": token_index,
+                "device_id": device_id,
+                "device_name": str(device_name or "Веб-устройство")[:48],
+                "ip": str(ip or "")[:45],
+                "created_at": now,
+                "expires_at": now + SESSION_TTL,
+            })
+            return {"token": token, "user_id": uid, "device_id": device_id}
 
     def get_user_by_session(self, token):
         if not token:
@@ -192,6 +209,48 @@ class BotStorage:
     def revoke_session(self, token):
         with self.backend.transaction(write=True) as tx:
             return tx.remove("sessions", self.cipher.index("sessions", token))
+
+    def list_user_devices(self, user_id):
+        now = time.time()
+        with self.backend.transaction(user_id) as tx:
+            devices = [
+                {
+                    "device_id": s.get("device_id", ""),
+                    "device_name": s.get("device_name", "Веб-устройство"),
+                    "ip": s.get("ip", ""),
+                    "created_at": s.get("created_at", 0),
+                    "expires_at": s.get("expires_at", 0),
+                }
+                for s in tx.values("sessions", owner=user_id)
+                if s.get("expires_at", 0) > now
+            ]
+            return sorted(devices, key=lambda d: d.get("created_at", 0), reverse=True)
+
+    def revoke_device(self, user_id, device_id):
+        with self.backend.transaction(user_id, write=True) as tx:
+            for s in tx.values("sessions", owner=user_id):
+                if s.get("device_id") == device_id and s.get("token_index"):
+                    return tx.remove("sessions", s["token_index"])
+            return False
+
+    def revoke_all_devices(self, user_id):
+        with self.backend.transaction(user_id, write=True) as tx:
+            active = tx.values("sessions", owner=user_id)
+            count = len(active)
+            tx.remove_for_owner("sessions", user_id)
+            return count
+
+    def claim_notice(self, user_id, notice_key):
+        with self.backend.transaction(user_id, write=True) as tx:
+            user = tx.get("users", user_id)
+            if not user or not user.get("is_active", True):
+                return False
+            notices = list(user.get("notices") or [])
+            if notice_key in notices:
+                return False
+            user["notices"] = [*notices, notice_key]
+            tx.put("users", user_id, user)
+            return True
 
     def create_admin_code(self, user_id):
         with self.backend.transaction(write=True) as tx:

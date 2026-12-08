@@ -353,16 +353,50 @@ $("logoutBtn").addEventListener("click", async () => {
 $("refreshBtn").addEventListener("click", loadOverview);
 $("userSearch").addEventListener("input", renderUsers);
 
+$("tplUpdateBtn").addEventListener("click", () => {
+  $("broadcastText").value =
+    "🚀 <b>Готовим ночное обновление:</b>\n" +
+    "Сегодня ночью на серверах автоматически обновится пул RU-прокси и фильтры — никаких действий сейчас не требуется.\n\n" +
+    "🔄 <b>Утром</b> рекомендуем проверить ваши радары в разделе «Мои радары».\n\n" +
+    "⚡ Приятного и выгодного использования!";
+  $("cardTitle").value = "ОБНОВЛЕНИЕ\nСЕРВЕРОВ";
+  $("cardSubtitle").value = "НОВЫЕ RU-ПРОКСИ И ФИЛЬТРЫ";
+  $("cardMetric").value = "24/7";
+  $("cardAccent").value = "cyan";
+});
+
+$("tplSaleBtn").addEventListener("click", () => {
+  $("broadcastText").value =
+    "🔥 <b>Скидка 10% на тарифы Pro и Team весь месяц!</b>\n\n" +
+    "Активируйте промокод <code>YAR10</code> прямо в разделе «🎟 Промокод» и забирайте выгодные лоты на Авито быстрее остальных.";
+  $("cardTitle").value = "СКИДКА\nНА ПОДПИСКУ";
+  $("cardSubtitle").value = "ТАРИФЫ PRO И TEAM";
+  $("cardMetric").value = "-10%";
+  $("cardAccent").value = "amber";
+});
+
 $("broadcastForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const submit = $("broadcastSubmit");
   if (submit.disabled) return;
   const text = $("broadcastText").value.trim();
   if (!text) return;
+  const payload = { text };
+  const cardTitle = $("cardTitle").value.trim();
+  const cardSubtitle = $("cardSubtitle").value.trim();
+  const cardMetric = $("cardMetric").value.trim();
+  const cardAccent = $("cardAccent").value;
+  if (cardTitle || cardMetric) {
+    if (cardTitle) payload.card_title = cardTitle;
+    if (cardSubtitle) payload.card_subtitle = cardSubtitle;
+    if (cardMetric) payload.card_metric = cardMetric;
+    payload.card_caption = "YARSCOUT";
+    payload.card_accent = cardAccent;
+  }
   submit.disabled = true;
   feedback("broadcastStatus", "Отправляем уведомления в Telegram…");
   try {
-    const res = await api("POST", "/api/admin/broadcast", { text });
+    const res = await api("POST", "/api/admin/broadcast", payload);
     $("broadcastForm").reset();
     feedback("broadcastStatus", `Готово! Доставлено: ${res.sent}, ошибок: ${res.failed}.`);
     await loadOverview();
