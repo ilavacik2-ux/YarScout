@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f6f4ef" />
+    <meta name="theme-color" content="#0c0c0c" />
     <title>YarScout — Мониторинг Avito</title>
     <link rel="icon" href="/assets/yarscout-lens.jpg" />
-    <link rel="stylesheet" href="/workspace.css?v=20261205" />
-    <script defer src="/api.js"></script>
-    <script defer src="/index.js?v=20261205"></script>
+    <link rel="stylesheet" href="/workspace.css?v=20261208" />
+    <script defer src="/api.js?v=20261208"></script>
+    <script defer src="/index.js?v=20261208"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true">
@@ -273,6 +273,41 @@
           <div class="profile-avatar" id="profileInitial" aria-hidden="true">Y</div>
           <div><h2 id="profileUsername">Гость</h2><p id="profileHandle">Вход через Telegram</p></div>
           <span class="chip" id="profileLinkChip">—</span>
+        </section>
+        <section class="sub-hero-card" id="subHeroCard">
+          <div class="sub-hero-top">
+            <span class="sub-status-pill" id="subStatusPill" data-state="trial">
+              <span class="sub-status-dot" aria-hidden="true"></span>
+              <span id="subStatusText">Подписка</span>
+            </span>
+            <span class="sub-tier-name" id="subTierName">—</span>
+          </div>
+          <div class="sub-days-row">
+            <span class="sub-days-big" id="subDaysBig" data-state="trial">—</span>
+            <span class="sub-days-unit" id="subDaysUnit">дней</span>
+          </div>
+          <p class="sub-until" id="subUntil">Войдите через Telegram, чтобы увидеть срок</p>
+          <div class="sub-hero-actions">
+            <button type="button" class="sub-btn-white" id="subRenewBtn">Продлить подписку</button>
+            <a class="sub-btn-dark" href="#plans">Сменить тариф</a>
+          </div>
+          <div class="sub-meta-rows">
+            <div class="sub-meta-row" id="subDevicesRow">
+              <div>
+                <div class="sub-meta-title">Устройства</div>
+                <div class="sub-meta-sub" id="subDevicesSummary" data-warn="false">Подключено 0 из 5</div>
+              </div>
+              <button type="button" class="chip" id="subDevicesToggle">Показать</button>
+            </div>
+            <div class="device-list" id="subDevicesList" hidden></div>
+            <div class="sub-meta-row">
+              <div>
+                <div class="sub-meta-title">Автопродление</div>
+                <div class="sub-meta-sub" id="autoRenewHint">Списание с баланса при истечении</div>
+              </div>
+              <button type="button" class="chip" id="autoRenewSwitch" role="switch" aria-checked="false">Выкл</button>
+            </div>
+          </div>
         </section>
         <div class="columns">
           <div class="stack">

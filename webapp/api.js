@@ -66,5 +66,14 @@
     redeemPromo(code) {
       return request("POST", "/api/promo/redeem", { code });
     },
+    toggleAutoRenew(enabled) {
+      return request("POST", "/api/subscription/autorenew", { enabled: Boolean(enabled) });
+    },
+    purchasePlan(plan, months) {
+      return request("POST", "/api/subscription/purchase", { plan, months: Number(months || 1) });
+    },
+    revokeDevice(deviceId) {
+      return request("DELETE", `/api/devices/${encodeURIComponent(deviceId)}`);
+    },
   };
 })(window);

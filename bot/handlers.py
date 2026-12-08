@@ -41,10 +41,18 @@ def account_dates(info):
         lines.append(f"Регистрация · {registered:%d.%m.%Y %H:%M} МСК")
     plan = info["plan"]
     if plan["status"] == "expired":
-        lines.append("Пробный период завершён. Выберите платный тариф, чтобы включить радары.")
+        lines.append("Подписка завершена. Выберите тариф, чтобы включить радары.")
     elif plan["status"] == "trial":
         deadline = datetime.fromtimestamp(plan["trial_ends_at"], MOSCOW_TIME)
-        lines.append(f"Пробный период до {deadline:%d.%m.%Y %H:%M} МСК")
+        days_left = plan.get("days_left")
+        suffix = f" ({days_left} дн.)" if days_left is not None else ""
+        lines.append(f"Пробный период до {deadline:%d.%m.%Y %H:%M} МСК{suffix}")
+    elif plan["status"] == "paid" and plan.get("plan_expires_at"):
+        deadline = datetime.fromtimestamp(plan["plan_expires_at"], MOSCOW_TIME)
+        days_left = plan.get("days_left")
+        suffix = f" · осталось {days_left} дн." if days_left is not None else ""
+        auto = " · автопродление вкл." if plan.get("auto_renew") else ""
+        lines.append(f"Оплачено до {deadline:%d.%m.%Y}{suffix}{auto}")
     return "\n".join(lines)
 
 

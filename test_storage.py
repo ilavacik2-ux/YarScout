@@ -172,3 +172,24 @@ class FileStorageTests(unittest.TestCase):
         self.assertEqual(store.revoke_all_devices(25), 5)
         self.assertEqual(store.list_user_devices(25), [])
 
+    def test_subscription_countdown_and_auto_renew(self):
+        store = self.store()
+        store.register_user(35, "subuser")
+        free_plan = store.get_user_plan(35)
+        self.assertEqual(free_plan["status"], "trial")
+        self.assertGreaterEqual(free_plan["days_left"], 1)
+        self.assertFalse(free_plan["auto_renew"])
+
+        store.add_balance(35, 25000)
+        res = store.purchase_plan_from_balance(35, "pro", months=6)
+        self.assertTrue(res["ok"])
+        paid_plan = store.get_user_plan(35)
+        self.assertEqual(paid_plan["status"], "paid")
+        self.assertIsNotNone(paid_plan["plan_expires_at"])
+        self.assertGreaterEqual(paid_plan["days_left"], 179)
+
+        self.assertTrue(store.set_auto_renew(35, True))
+        self.assertTrue(store.get_user_plan(35)["auto_renew"])
+        self.assertFalse(store.set_auto_renew(35, False))
+        self.assertFalse(store.get_user_plan(35)["auto_renew"])
+

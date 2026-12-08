@@ -231,3 +231,41 @@ class WebApiTest(unittest.IsolatedAsyncioTestCase):
         resp6 = await sixth_client.post("/api/auth/code", json={"code": code6}, headers=origin6)
         self.assertEqual(resp6.status, 403)
         self.assertIn("5", (await resp6.json())["error"])
+
+    async def test_subscription_autorenew_purchase_and_device_revoke(self):
+        origin = {"Origin": str(self.client.make_url("/").origin())}
+        code = self.storage.create_auth_code(12, "websub")
+        auth = await self.client.post("/api/auth/code", json={"code": code}, headers=origin)
+        self.assertEqual(auth.status, 200)
+
+        self.storage.add_balance(12, 5000)
+        buy = await self.client.post(
+            "/api/subscription/purchase",
+            json={"plan": "pro", "months": 3},
+            headers=origin,
+        )
+        self.assertEqual(buy.status, 200)
+        buy_data = await buy.json()
+        self.assertTrue(buy_data["ok"])
+        self.assertEqual(buy_data["plan"]["name"], "pro")
+        self.assertGreaterEqual(buy_data["plan"]["days_left"], 89)
+
+        toggle = await self.client.post(
+            "/api/subscription/autorenew",
+            json={"enabled": True},
+            headers=origin,
+        )
+        self.assertEqual(toggle.status, 200)
+        self.assertTrue((await toggle.json())["auto_renew"])
+
+        state_resp = await self.client.get("/api/state")
+        self.assertEqual(state_resp.status, 200)
+        state_data = await state_resp.json()
+        self.assertTrue(state_data["plan"]["auto_renew"])
+        self.assertGreaterEqual(len(state_data["devices"]), 1)
+
+        dev_id = state_data["devices"][0]["device_id"]
+        revoke = await self.client.delete(f"/api/devices/{dev_id}", headers=origin)
+        self.assertEqual(revoke.status, 200)
+        self.assertTrue((await revoke.json())["ok"])
+

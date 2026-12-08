@@ -348,6 +348,77 @@ function renderAll() {
     ? String(plan.max_radars)
     : "—";
   $("cardBackSpeed").textContent = interval;
+  const pluralDays = (n) => {
+    const m10 = n % 10;
+    const m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return "день";
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return "дня";
+    return "дней";
+  };
+  const subState = !user.is_linked ? "trial" : (plan.status || "trial");
+  $("subStatusPill").dataset.state = subState;
+  $("subDaysBig").dataset.state = subState;
+  $("subStatusText").textContent = !user.is_linked
+    ? "Гостевой режим"
+    : subState === "paid" ? "Активна" : subState === "expired" ? "Истекла" : "Пробный период";
+  $("subTierName").textContent = user.is_linked ? (plan.label || "Старт") : "YarScout";
+  if (!user.is_linked) {
+    $("subDaysBig").textContent = "—";
+    $("subDaysUnit").textContent = "дней";
+    $("subUntil").textContent = "Войдите через Telegram, чтобы увидеть срок";
+    $("subRenewBtn").textContent = "Войти через Telegram";
+  } else {
+    const days = typeof plan.days_left === "number" ? plan.days_left : null;
+    $("subDaysBig").textContent = days !== null ? String(days) : "∞";
+    $("subDaysUnit").textContent = days !== null ? pluralDays(days) : "бессрочно";
+    const expTs = plan.expires_at || plan.plan_expires_at || plan.trial_ends_at;
+    $("subUntil").textContent = expTs
+      ? "до " + new Date(expTs * 1000).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })
+      : subState === "expired" ? "Продлите доступ, чтобы продолжить мониторинг" : "Активная подписка";
+    $("subRenewBtn").textContent = subState === "paid" ? "Продлить (+1 мес.)" : "Продлить подписку";
+  }
+  const devices = Array.isArray(d.devices) ? d.devices : [];
+  const maxDevices = d.max_devices || 5;
+  const devCount = typeof d.devices_count === "number" ? d.devices_count : devices.length;
+  $("subDevicesSummary").textContent = `Подключено ${devCount} из ${maxDevices}`;
+  $("subDevicesSummary").dataset.warn = devCount >= maxDevices ? "true" : "false";
+  $("subDevicesToggle").hidden = !devices.length;
+  $("subDevicesList").replaceChildren(
+    ...devices.map((dev) => {
+      const row = document.createElement("div");
+      row.className = "device-row";
+      const info = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = dev.device_name || "Устройство";
+      const meta = document.createElement("small");
+      const seen = dev.created_at ? new Date(dev.created_at * 1000).toLocaleDateString("ru-RU") : "";
+      meta.textContent = [dev.ip, seen].filter(Boolean).join(" · ") || "Активная сессия";
+      info.append(title, meta);
+      const revoke = document.createElement("button");
+      revoke.type = "button";
+      revoke.className = "chip";
+      revoke.textContent = "Отключить";
+      revoke.addEventListener("click", async () => {
+        revoke.disabled = true;
+        try {
+          await api.revokeDevice(dev.device_id);
+          showToast("Устройство отключено");
+          await loadState();
+        } catch (err) {
+          showToast(err.message || "Не удалось отключить устройство");
+          revoke.disabled = false;
+        }
+      });
+      row.append(info, revoke);
+      return row;
+    }),
+  );
+  const autoRenew = Boolean(user.is_linked && plan.auto_renew);
+  const autoBtn = $("autoRenewSwitch");
+  autoBtn.setAttribute("aria-checked", autoRenew ? "true" : "false");
+  autoBtn.textContent = autoRenew ? "Вкл" : "Выкл";
+  autoBtn.className = autoRenew ? "chip chip-live" : "chip";
+  autoBtn.disabled = !user.is_linked;
   const blWrap = $("blacklistChips");
   $("clearBlacklistBtn").style.display = blocked.length
     ? "inline-flex"
@@ -781,11 +852,50 @@ function applyTheme(theme) {
 let storedTheme;
 try { storedTheme = localStorage.getItem("yarscout-theme"); } catch {}
 const previewTheme = new URLSearchParams(location.search).get("theme");
-applyTheme(previewTheme === "dark" || previewTheme === "light" ? previewTheme : storedTheme === "dark" ? "dark" : "light");
+applyTheme(previewTheme === "dark" || previewTheme === "light" ? previewTheme : storedTheme === "light" ? "light" : "dark");
 $("themeSwitch").addEventListener("click", () => {
   const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
   applyTheme(theme);
   try { localStorage.setItem("yarscout-theme", theme); } catch {}
+});
+$("subDevicesToggle").addEventListener("click", () => {
+  const list = $("subDevicesList");
+  list.hidden = !list.hidden;
+  $("subDevicesToggle").textContent = list.hidden ? "Показать" : "Скрыть";
+});
+$("autoRenewSwitch").addEventListener("click", async () => {
+  if (!state?.user?.is_linked) return;
+  const next = $("autoRenewSwitch").getAttribute("aria-checked") !== "true";
+  $("autoRenewSwitch").disabled = true;
+  try {
+    await api.toggleAutoRenew(next);
+    showToast(next ? "Автопродление включено" : "Автопродление выключено");
+    await loadState();
+  } catch (err) {
+    showToast(err.message || "Не удалось обновить автопродление");
+    $("autoRenewSwitch").disabled = false;
+  }
+});
+$("subRenewBtn").addEventListener("click", async () => {
+  if (!state?.user?.is_linked) {
+    location.hash = "#registration";
+    return;
+  }
+  const plan = state.plan || {};
+  if (plan.name && plan.name !== "free" && Number(state.user.balance || 0) >= Number(plan.price || 0)) {
+    $("subRenewBtn").disabled = true;
+    try {
+      await api.purchasePlan(plan.name, 1);
+      showToast("Подписка продлена на 1 месяц");
+      await loadState();
+    } catch (err) {
+      showToast(err.message || "Не удалось продлить подписку");
+    } finally {
+      $("subRenewBtn").disabled = false;
+    }
+  } else {
+    location.hash = "#plans";
+  }
 });
 document.addEventListener("click", event => {
   const link = event.target.closest("a[data-bot-link][href]");

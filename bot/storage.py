@@ -34,12 +34,31 @@ def plan_info(user, now=None):
     started = registration_time(user)
     ends = started + user.get("trial_duration", LEGACY_TRIAL_DURATION) if started is not None else None
     now = time.time() if now is None else now
-    info = {"name": name, **PLANS[name], "trial_ends_at": ends, "status": "paid"}
+    paid_until = user.get("plan_expires_at")
+    if type(paid_until) not in (int, float) or not math.isfinite(paid_until):
+        paid_until = None
+
+    info = {
+        "name": name,
+        **PLANS[name],
+        "trial_ends_at": ends,
+        "plan_expires_at": paid_until,
+        "expires_at": ends if name == "free" else paid_until,
+        "days_left": None,
+        "auto_renew": bool(user.get("auto_renew", False)),
+        "status": "paid",
+    }
     if name == "free":
         if started is not None and started <= now < ends:
             info["status"] = "trial"
+            info["days_left"] = max(1, math.ceil((ends - now) / 86400))
         else:
-            info.update(status="expired", max_radars=0)
+            info.update(status="expired", max_radars=0, days_left=0)
+    elif paid_until is not None:
+        if now < paid_until:
+            info["days_left"] = max(1, math.ceil((paid_until - now) / 86400))
+        else:
+            info.update(status="expired", max_radars=0, days_left=0)
     return info
 
 
@@ -268,19 +287,34 @@ class BotStorage:
     def get_user_plan(self, user_id):
         return self.get_user_info(user_id)["plan"]
 
-    def set_user_plan(self, user_id, plan):
+    def set_user_plan(self, user_id, plan, days=30):
         if plan not in PLANS:
             return False
         with self.backend.transaction(user_id, write=True) as tx:
             user = registered(tx, user_id)
-            user["plan"] = plan
+            now = time.time()
+            if plan == "free":
+                user["plan"] = "free"
+                user["plan_expires_at"] = None
+            else:
+                base = now
+                if user.get("plan") == plan and type(user.get("plan_expires_at")) in (int, float):
+                    base = max(now, user["plan_expires_at"])
+                user["plan"] = plan
+                user["plan_expires_at"] = base + int(days) * 86400
             tx.put("users", user_id, user)
         return True
 
-    def purchase_plan_from_balance(self, user_id, plan):
+    def purchase_plan_from_balance(self, user_id, plan, months=1):
         if plan not in ("pro", "team"):
             return {"ok": False, "error": "Выберите платный тариф Pro или Team"}
-        price = int(PLANS[plan]["price"])
+        discounts = {1: 0, 3: 5, 6: 10, 12: 15}
+        days_map = {1: 30, 3: 90, 6: 180, 12: 365}
+        if months not in discounts:
+            months = 1
+        base_price = int(PLANS[plan]["price"]) * months
+        price = round(base_price * (100 - discounts[months]) / 100)
+        days = days_map[months]
         with self.backend.transaction(user_id, write=True) as tx:
             user = registered(tx, user_id)
             if not user.get("is_active", True):
@@ -288,14 +322,28 @@ class BotStorage:
             balance = int(user.get("balance", 0))
             if balance < price:
                 return {"ok": False, "error": f"Недостаточно средств. Нужно {price} ₽, на балансе {balance} ₽."}
+            now = time.time()
+            base_time = now
+            if user.get("plan") == plan and type(user.get("plan_expires_at")) in (int, float):
+                base_time = max(now, user["plan_expires_at"])
             user["balance"] = balance - price
             user["plan"] = plan
+            user["plan_expires_at"] = base_time + days * 86400
             tx.put("users", user_id, user)
             return {
                 "ok": True,
-                "plan": PLANS[plan],
+                "plan": plan_info(user, now),
                 "balance": user["balance"],
+                "days_added": days,
+                "price_paid": price,
             }
+
+    def set_auto_renew(self, user_id, enabled):
+        with self.backend.transaction(user_id, write=True) as tx:
+            user = registered(tx, user_id)
+            user["auto_renew"] = bool(enabled)
+            tx.put("users", user_id, user)
+            return user["auto_renew"]
 
     def can_add_radar(self, user_id):
         with self.backend.transaction(user_id) as tx:
@@ -491,8 +539,13 @@ class BotStorage:
                 user["balance"] = int(user.get("balance", 0)) + value
                 msg = f"Начислено +{value} ₽ на баланс"
             else:
+                now = time.time()
+                base = now
+                if user.get("plan") == value and type(user.get("plan_expires_at")) in (int, float):
+                    base = max(now, user["plan_expires_at"])
                 user["plan"] = value
-                msg = f"Активирован тариф {PLANS[value]['label']}"
+                user["plan_expires_at"] = base + 30 * 86400
+                msg = f"Активирован тариф {PLANS[value]['label']} на 30 дней"
             promo["used_by"] = [*used_by, user_id]
             tx.put("users", user_id, user)
             tx.put("promocodes", code, promo)

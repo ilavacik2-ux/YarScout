@@ -105,6 +105,22 @@ class BotWorker:
                         "Активируйте подписку заранее — все настроенные радары и фильтры сохранятся без перерыва."
                     )
                     await self._send_notice_photo(uid, card, "trial-3h.png", caption, promo_kb)
+            elif status == "paid" and plan.get("plan_expires_at"):
+                remaining = plan["plan_expires_at"] - now
+                if 0 < remaining <= 3 * 86400 and self.storage.claim_notice(uid, "paid_3d"):
+                    days_left = max(1, int((remaining + 86399) // 86400))
+                    card = render_status_card(
+                        title="ПРОДЛИТЕ\nПОДПИСКУ",
+                        subtitle=f"ТАРИФ {str(plan.get('label', 'PRO')).upper()}",
+                        metric=f"{days_left}Д",
+                        metric_caption="ОСТАЛОСЬ",
+                        accent="amber",
+                    )
+                    caption = (
+                        f"⏳ <b>До окончания подписки осталось {days_left} дн.</b>\n\n"
+                        "Продлите тариф заранее в личном кабинете или в боте, чтобы радары продолжали работу без паузы."
+                    )
+                    await self._send_notice_photo(uid, card, "paid-3d.png", caption, promo_kb)
             elif status == "expired" and user.get("radars_total", 0) > 0:
                 if self.storage.claim_notice(uid, "trial_expired"):
                     card = render_status_card(

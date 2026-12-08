@@ -218,6 +218,8 @@ BODY_FIELDS = {
     "admin_toggle": ({"is_active"}, set()),
     "admin_create_promo": ({"code", "type", "value"}, {"max_uses"}),
     "admin_broadcast": ({"text"}, {"card_title", "card_subtitle", "card_metric", "card_caption", "card_accent"}),
+    "subscription_autorenew": ({"enabled"}, set()),
+    "subscription_purchase": ({"plan"}, {"months"}),
 }
 
 
@@ -457,11 +459,14 @@ def create_api_app(
             tasks = [public_radar(t) for t in storage.get_user_tasks(uid)]
             alerts = [display_item(a) for a in storage.get_user_alerts(uid, limit=20)]
             blocked = storage.get_blocked_sellers(uid)
-            devices_count = len(storage.list_user_devices(uid))
+            devices = storage.list_user_devices(uid)
+            devices_count = len(devices)
+        else:
+            devices = []
         return web.json_response({
             "ok": True, "user": user, "bot_username": bot_username, "poll_interval": poll_interval,
             "plan": plan, "plans": PLANS, "radars": tasks, "alerts": alerts, "blocked_sellers": blocked,
-            "devices_count": devices_count, "max_devices": MAX_DEVICES_PER_USER,
+            "devices": devices, "devices_count": devices_count, "max_devices": MAX_DEVICES_PER_USER,
             "active_count": sum(1 for t in tasks if t.get("is_active", True)), "total_count": len(tasks),
         })
 
@@ -733,6 +738,26 @@ def create_api_app(
         result = storage.redeem_promo(uid, promo_code(request["body"]["code"]))
         return web.json_response(select_fields(result, "ok", "message", "error", "promo"), status=200 if result["ok"] else 400)
 
+    async def handle_subscription_autorenew(request):
+        enabled = require_bool(request["body"]["enabled"])
+        state = storage.set_auto_renew(request["uid"], enabled)
+        return web.json_response({"ok": True, "auto_renew": state})
+
+    async def handle_subscription_purchase(request):
+        body = request["body"]
+        plan = require_text(body["plan"], 16)
+        months = body.get("months", 1)
+        if months not in (1, 3, 6, 12):
+            raise ApiError(400, "Допустимые сроки: 1, 3, 6 или 12 месяцев")
+        result = storage.purchase_plan_from_balance(request["uid"], plan, months=months)
+        return web.json_response(result, status=200 if result["ok"] else 400)
+
+    async def handle_revoke_device(request):
+        device_id = require_text(request.match_info["device_id"], 32)
+        if not storage.revoke_device(request["uid"], device_id):
+            raise ApiError(404, "Устройство не найдено")
+        return web.json_response({"ok": True, "devices": storage.list_user_devices(request["uid"])})
+
     async def handle_admin_page(request):
         return web.FileResponse(WEBAPP_DIR / "admin.html")
 
@@ -750,6 +775,9 @@ def create_api_app(
         web.post("/api/auth/code", handle_auth_code, name="auth_code"),
         web.post("/api/auth/logout", handle_auth_logout, name="auth_logout"),
         web.post("/api/promo/redeem", handle_redeem_promo, name="promo_redeem"),
+        web.post("/api/subscription/autorenew", handle_subscription_autorenew, name="subscription_autorenew"),
+        web.post("/api/subscription/purchase", handle_subscription_purchase, name="subscription_purchase"),
+        web.delete("/api/devices/{device_id}", handle_revoke_device, name="device_delete"),
         web.post("/api/radars", handle_create_radar, name="radar_create"),
         web.post("/api/radars/{task_id}/toggle", handle_toggle_radar, name="radar_toggle"),
         web.post("/api/radars/{task_id}/test", handle_test_radar, name="radar_test"),
