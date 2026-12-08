@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { ChevronRight } from 'lucide-react';
 
-export const BOT_URL = 'https://t.me/yarscout_bot';
+export const BOT_URL = 'https://t.me/yarvito_bot';
 export const VIDEO_URL =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260508_064122_c4750c0e-7476-4b44-94a2-a85a65c63bf2.mp4';
 
