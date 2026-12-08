@@ -114,11 +114,21 @@ main {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 24px;
-  font-weight: 720;
-  letter-spacing: -1.5px;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   line-height: 1;
+}
+.brand-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  object-fit: cover;
+  mix-blend-mode: screen;
+}
+[data-theme="light"] .brand-logo {
+  mix-blend-mode: normal;
 }
 nav {
   display: flex;
