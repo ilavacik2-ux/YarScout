@@ -9,6 +9,8 @@ from aiogram.types import (
     CallbackQuery,
     InlineKeyboardMarkup,
     InlineKeyboardButton,
+    ReplyKeyboardMarkup,
+    KeyboardButton,
     WebAppInfo
 )
 from aiogram.fsm.context import FSMContext
@@ -90,8 +92,37 @@ def get_main_menu_keyboard() -> InlineKeyboardMarkup:
     )
 
 
+def get_bottom_menu_keyboard() -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text="🏠 Главное меню")]],
+        resize_keyboard=True,
+        is_persistent=True,
+    )
+
+
+async def _send_main_menu(message: Message, storage: BotStorage, include_greeting: bool = False) -> None:
+    user_id = message.from_user.id
+    storage.register_user(user_id, message.from_user.username, message.from_user.first_name)
+    tasks = storage.get_user_tasks(user_id)
+    active = sum(1 for t in tasks if t.get("is_active", True))
+    plan = storage.get_user_plan(user_id)
+    if include_greeting:
+        await message.answer(
+            f"{greeting(message.from_user.first_name, datetime.now(MOSCOW_TIME).hour)}",
+            reply_markup=get_bottom_menu_keyboard(),
+        )
+    text = (
+        "<b>YarScout — радар выгодных объявлений Avito</b>\n"
+        "Нажмите «Новый радар», укажите товар и бюджет — свежие лоты ниже рынка будут приходить прямо сюда.\n\n"
+        f"Тариф <b>{plan['label']}</b> · Активные радары <b>{active}/{plan['max_radars']}</b>"
+    )
+    await message.answer(text, reply_markup=get_main_menu_keyboard(), parse_mode="HTML")
+
+
 @router.message(CommandStart())
-async def cmd_start(message: Message, storage: BotStorage, command: CommandObject):
+async def cmd_start(message: Message, storage: BotStorage, command: CommandObject, state: FSMContext | None = None):
+    if state is not None:
+        await state.clear()
     if command.args == "notifytest":
         await notify_test(message)
         return
@@ -104,21 +135,20 @@ async def cmd_start(message: Message, storage: BotStorage, command: CommandObjec
         plan_key = command.args.split("_", 1)[1]
         await show_plan_checkout(message, storage, plan_key)
         return
-    tasks = storage.get_user_tasks(user_id)
-    active = sum(1 for t in tasks if t.get("is_active", True))
-    plan = storage.get_user_plan(user_id)
+    await _send_main_menu(message, storage, include_greeting=True)
 
-    text = (
-        f"{greeting(message.from_user.first_name, datetime.now(MOSCOW_TIME).hour)}\n\n"
-        "<b>YarScout — радар выгодных объявлений Avito</b>\n"
-        "Нажмите «Новый радар», укажите товар и бюджет — свежие лоты ниже рынка будут приходить прямо сюда.\n\n"
-        f"Тариф <b>{plan['label']}</b> · Активные радары <b>{active}/{plan['max_radars']}</b>"
-    )
-    await message.answer(text, reply_markup=get_main_menu_keyboard(), parse_mode="HTML")
+
+@router.message(F.text == "🏠 Главное меню")
+@router.message(Command("menu"))
+async def msg_main_menu(message: Message, storage: BotStorage, state: FSMContext | None = None):
+    if state is not None:
+        await state.clear()
+    await _send_main_menu(message, storage, include_greeting=False)
 
 
 @router.callback_query(F.data == "btn_main_menu")
 async def cb_main_menu(call: CallbackQuery, storage: BotStorage):
+    await call.answer()
     tasks = storage.get_user_tasks(call.from_user.id)
     active = sum(1 for t in tasks if t.get("is_active", True))
     plan = storage.get_user_plan(call.from_user.id)
@@ -127,7 +157,6 @@ async def cb_main_menu(call: CallbackQuery, storage: BotStorage):
         f"Тариф <b>{plan['label']}</b> · Активные радары <b>{active}/{plan['max_radars']}</b>"
     )
     await call.message.edit_text(text, reply_markup=get_main_menu_keyboard(), parse_mode="HTML")
-    await call.answer()
 
 
 @router.callback_query(F.data == "btn_profile")

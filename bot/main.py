@@ -67,7 +67,7 @@ if __name__ == "__main__":
                                                                  task_delay=config.TASK_DELAY))
                     try:
                         await bot.delete_webhook()
-                        await dispatcher.start_polling(bot, close_bot_session=False)
+                        await dispatcher.start_polling(bot, close_bot_session=False, polling_timeout=10)
                     finally:
                         worker.stop()
                         task.cancel()
